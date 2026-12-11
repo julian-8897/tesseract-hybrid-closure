@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-11-forced-closure-spectral",
   "title": "forced closure spectral",
-  "status": "registered",
+  "status": "complete",
   "created": "2026-12-11T08:46:20+00:00",
   "question": "Does targeting the missing high-shell enstrophy removal improve forced-flow rollouts at an unseen forcing amplitude?",
   "hypothesis": "Adding high-shell enstrophy supervision improves late-window spectra without degrading short-horizon field error.",
@@ -12,5 +12,9 @@
   "linear": [],
   "parent": "2026-12-11-forced-closure-transfer",
   "tags": [],
-  "verdict": null
+  "verdict": {
+    "status": "complete",
+    "text": "The candidate failed the registered joint gate. All 8 held-out trajectories were finite for each method. Median late-window enstrophy log-distance was 0.160368 vs 0.167123 for the matched CNN (4.04% lower, below the required 10%) and 0.259457 for dynamic Smagorinsky (38.19% lower). Median 30-step MSE was 0.034758 vs 0.034835 (0.22% lower), passing the MSE guardrail. Both checkpoint hashes were recorded before evaluating at forcing amplitude 1.5.",
+    "date": "2026-12-11T08:54:44+00:00"
+  }
 }
