@@ -22,6 +22,12 @@ all eight seeds in each shell from 16 through 23. The median field error was
 higher than the CNN in shells 30–32. Across shells 22–32, median absolute
 signed-transfer bias on common states fell from 1.155 to 0.191, with an
 improvement on every seed.
+The saved step-500 snapshot for seed 10024 also separates shells 22–32
+using the coarse solver's square advection dealiasing mask. The targeted
+FNO reduced band NMSE from 2.176 to 0.940 inside the mask and from 2.308
+to 1.707 outside it. On the saved hybrid snapshot (seed 30000), the hybrid
+increased error on both sides. These are individual snapshots from
+different forcing conditions.
 The figure and checkpoints are local under `artifacts/` and the tracked run's
 output directory.
 
