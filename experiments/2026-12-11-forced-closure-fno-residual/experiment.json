@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-11-forced-closure-fno-residual",
   "title": "forced closure fno residual",
-  "status": "registered",
+  "status": "complete",
   "created": "2026-12-11T09:26:53+00:00",
   "question": "Does preserving the DNS-fitted large-scale correction allow an FNO to achieve the registered improvement in small-scale vorticity structure?",
   "hypothesis": "Restricting the nonlinear residual to shells 16 and above reduces the excessive large-scale damping of the unrestricted FNO.",
@@ -12,5 +12,9 @@
   "linear": [],
   "parent": "2026-12-11-forced-closure-fno",
   "tags": [],
-  "verdict": null
+  "verdict": {
+    "status": "complete",
+    "text": "Targeted FNO improved median shells 22\u201332 field NMSE by 21.63% against the frozen CNN (8/8 wins) and 17.32% against the fitted linear correction alone. All rollouts were finite. It missed the short-horizon guardrail: median 30-step MSE rose by 42.88%. The high-shell improvement is established within this evaluation, but the full joint gate failed.",
+    "date": "2026-12-11T09:31:38+00:00"
+  }
 }
