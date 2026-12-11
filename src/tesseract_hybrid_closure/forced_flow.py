@@ -16,6 +16,8 @@ from .data import (
     sharp_spectral_filter,
 )
 
+FRESH_FORCED_SEEDS = range(30000, 30008)
+
 
 @dataclass(frozen=True)
 class KolmogorovForcing:
@@ -72,7 +74,11 @@ def forced_reference_generator(
     """Compile one scan for all independent trajectories in a split."""
     if num_steps <= 0:
         raise ValueError("num_steps must be positive")
-    allowed_seeds = seed_range_for_split(split)
+    allowed_seeds = (
+        FRESH_FORCED_SEEDS
+        if split == "forced-validation"
+        else seed_range_for_split(split)
+    )
     stepper = ForcedVorticityStepper(config, forcing)
 
     @jax.jit

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "2026-12-11-forced-closure-fno-hybrid",
+  "title": "forced closure fno hybrid",
+  "status": "registered",
+  "created": "2026-12-11T09:35:54+00:00",
+  "question": "Does adding a high-shell FNO residual to the matched CNN improve small-scale vorticity while preserving short-time accuracy?",
+  "hypothesis": "Preserving the CNN base and training on early and late windows allows the Fourier correction to reduce high-shell field error within the short-horizon MSE guardrail.",
+  "protocol": "Freeze the matched CNN from 20261211T091613Z-f93a. Add the same four-block rank-7 width-48 FNO with seed-zero initialisation and zero readout, projecting its output onto rounded radial shells >=16. Fit only the FNO using fresh Adam 1e-4 with 16/32/128 updates at unrolls 1/5/30. One shared training DNS per seed 800\u2013975 with both early (step 0) and late (step 250) windows at each update, averaging the two rollout vorticity MSE losses. Training forcing mode 4, amplitude 1, drag 0.1; same grids, DT and DNS settings as the parent. Freeze both checkpoints before evaluating once at mode-4 amplitude 2.0 on fresh forced-only validation seeds 30000\u201330007, 500 steps. Evaluate the CNN and CNN-plus-FNO; keep the existing metric definitions and report per-shell amplitude, phase and the shared-state transfer.",
+  "decision_rule": "All rollouts finite; candidate median high-band NMSE at most 90% of CNN median in shells 22\u201332 over steps 251\u2013500; candidate wins on at least 6 of 8 paired trajectories; median 30-step MSE at most 105% of CNN median.",
+  "budget": "18 minutes total local experiment execution including retries; no cluster or paid services.",
+  "linear": [],
+  "parent": "2026-12-11-forced-closure-fno-residual",
+  "tags": [],
+  "verdict": null
+}

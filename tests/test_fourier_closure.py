@@ -64,3 +64,15 @@ def test_targeted_residual_keeps_the_linear_response_at_large_scales() -> None:
     result = correction(jnp.float32(3.0), low + high)
     expected = linear_correction(gain, low + high) + 3.0 * high
     np.testing.assert_allclose(result, expected, atol=2e-5, rtol=1e-5)
+
+
+def test_frozen_cnn_keeps_the_field_gradient() -> None:
+    from tesseract_hybrid_closure.closure import apply_closure
+    from tesseract_hybrid_closure.forced_operator_hybrid import frozen_cnn
+
+    params = jnp.asarray(initial_parameters())
+    state = jax.random.normal(jax.random.key(25), (1, 64, 64), dtype=jnp.float32)
+    fixed_output, fixed_pullback = jax.vjp(frozen_cnn(params), state)
+    cnn_output, cnn_pullback = jax.vjp(lambda x: apply_closure(params, x), state)
+    np.testing.assert_array_equal(fixed_output, cnn_output)
+    np.testing.assert_array_equal(fixed_pullback(state)[0], cnn_pullback(state)[0])

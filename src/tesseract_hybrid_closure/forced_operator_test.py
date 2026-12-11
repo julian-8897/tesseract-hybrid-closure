@@ -137,11 +137,10 @@ def evaluate_pair(
     *,
     forcing: KolmogorovForcing = HELD_OUT_FORCING,
     seeds: tuple[int, ...] = HELD_OUT_SEEDS,
+    split: str = "validation",
 ) -> tuple[list[dict], dict]:
     stepper = ForcedVorticityStepper(SOLVER_CONFIG, forcing)
-    generate = forced_reference_generator(
-        DNS_CONFIG, forcing, PILOT_STEPS, split="validation"
-    )
+    generate = forced_reference_generator(DNS_CONFIG, forcing, PILOT_STEPS, split=split)
 
     def make_rollout(closure: Closure):
         return jax.jit(

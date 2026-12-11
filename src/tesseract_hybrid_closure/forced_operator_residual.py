@@ -4,7 +4,9 @@ import argparse
 import io
 import json
 import os
+from collections.abc import Callable
 from dataclasses import asdict
+from functools import partial
 from hashlib import sha256
 from pathlib import Path
 
@@ -89,17 +91,23 @@ def linear_correction(gain: jax.Array, omega: jax.Array) -> jax.Array:
     return jnp.fft.irfft2(gain * jnp.fft.rfft2(omega), s=omega.shape[-2:])
 
 
-def build_residual(closure: Closure, gain: jax.Array) -> Closure:
-    size = gain.shape[0]
+def add_high_shell_residual(
+    closure: Closure, base: Callable[[jax.Array], jax.Array], size: int
+) -> Closure:
     kx, ky = jnp.fft.fftfreq(size) * size, jnp.fft.rfftfreq(size) * size
     high_mask = jnp.rint(jnp.hypot(kx[:, None], ky[None, :])) >= RESIDUAL_START_SHELL
 
     def residual(params: jax.Array, omega: jax.Array) -> jax.Array:
-        correction = linear_correction(gain, omega)
         learned_hat = jnp.fft.rfft2(closure(params, omega)) * high_mask
-        return correction + jnp.fft.irfft2(learned_hat, s=omega.shape[-2:])
+        return base(omega) + jnp.fft.irfft2(learned_hat, s=omega.shape[-2:])
 
     return residual
+
+
+def build_residual(closure: Closure, gain: jax.Array) -> Closure:
+    return add_high_shell_residual(
+        closure, partial(linear_correction, gain), gain.shape[0]
+    )
 
 
 def load_frozen(path: Path, expected: str | None = None) -> tuple[jax.Array, str]:

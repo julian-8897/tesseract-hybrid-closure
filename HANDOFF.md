@@ -17,6 +17,11 @@ and by 17.32% against the linear-only arm. All eight paired runs favoured the
 FNO on the small-scale metric. The 30-step MSE was 42.88% higher than the CNN,
 so the joint decision is a fail. See the
 [per-seed evaluation](docs/results/forced-closure-fno-residual-evaluation.json).
+An exploratory per-shell check found higher Fourier correlation with DNS on
+all eight seeds in each shell from 16 through 23. The median field error was
+higher than the CNN in shells 30–32. Across shells 22–32, median absolute
+signed-transfer bias on common states fell from 1.155 to 0.191, with an
+improvement on every seed.
 The figure and checkpoints are local under `artifacts/` and the tracked run's
 output directory. No jobs are in flight. A proposed follow-up would retain
 the CNN as a frozen base and learn a high-shell FNO residual from early and
