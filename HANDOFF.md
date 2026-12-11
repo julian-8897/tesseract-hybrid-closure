@@ -23,9 +23,19 @@ higher than the CNN in shells 30–32. Across shells 22–32, median absolute
 signed-transfer bias on common states fell from 1.155 to 0.191, with an
 improvement on every seed.
 The figure and checkpoints are local under `artifacts/` and the tracked run's
-output directory. No jobs are in flight. A proposed follow-up would retain
-the CNN as a frozen base and learn a high-shell FNO residual from early and
-late windows. It requires approval for the new architecture and protocol.
+output directory.
+
+The CNN-plus-FNO follow-up `2026-12-11-forced-closure-fno-hybrid` completed as
+`20261211T093615Z-f63a` at `7c9b744` in 12 min 40 s. The CNN was frozen and
+only the projected FNO residual was trained, using both step-0 and step-250
+windows. On forced-only seeds 30000–30007 at amplitude 2.0, all rollouts were
+finite and median 30-step MSE fell 0.45%, satisfying the guardrail. Median
+shells 22–32 field error rose 4.00%, with zero paired wins. Shared-state
+transfer showed that the hybrid removed less enstrophy than the CNN in the
+target band, where filtered DNS required more removal. See the
+[hybrid result](docs/results/forced-closure-fno-hybrid-evaluation.json).
+There are no jobs in flight. A standalone periodic CNO is a proposed
+alternative and its experiment requires user approval.
 
 The full suite at the first FNO run passed 188 tests with one skip and four
 deselected. Three gradient and rollout smoke tests passed. A scratch run
@@ -33,4 +43,6 @@ confirmed bit-identical CNN forward output, input and parameter VJPs, and
 three-step rollout versus `c4e66c2`.
 After adding the targeted residual, the regression suite passed 189 tests
 with one skip and four deselected. Checkpoint hashes and per-seed medians were
-recomputed for both FNO evaluations.
+recomputed for all FNO evaluations. After adding the hybrid, the suite passed
+190 tests with one skip and four deselected. Four focused tests passed,
+including bit-identical frozen CNN output and input VJP.

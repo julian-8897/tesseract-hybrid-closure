@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-11-forced-closure-fno-hybrid",
   "title": "forced closure fno hybrid",
-  "status": "registered",
+  "status": "complete",
   "created": "2026-12-11T09:35:54+00:00",
   "question": "Does adding a high-shell FNO residual to the matched CNN improve small-scale vorticity while preserving short-time accuracy?",
   "hypothesis": "Preserving the CNN base and training on early and late windows allows the Fourier correction to reduce high-shell field error within the short-horizon MSE guardrail.",
@@ -12,5 +12,9 @@
   "linear": [],
   "parent": "2026-12-11-forced-closure-fno-residual",
   "tags": [],
-  "verdict": null
+  "verdict": {
+    "status": "complete",
+    "text": "The CNN-plus-FNO hybrid preserved the 30-step MSE guardrail (0.45% lower than the frozen CNN) and all eight trajectories were finite. Median shells 22\u201332 NMSE increased 4.00% (2.11335 vs 2.03207) and the hybrid won 0 of 8. It failed the registered structure gate on fresh seeds at amplitude 2.0.",
+    "date": "2026-12-11T09:49:16+00:00"
+  }
 }
