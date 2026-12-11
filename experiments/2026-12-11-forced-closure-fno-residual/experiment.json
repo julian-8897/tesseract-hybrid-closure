@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "2026-12-11-forced-closure-fno-residual",
+  "title": "forced closure fno residual",
+  "status": "registered",
+  "created": "2026-12-11T09:26:53+00:00",
+  "question": "Does preserving the DNS-fitted large-scale correction allow an FNO to achieve the registered improvement in small-scale vorticity structure?",
+  "hypothesis": "Restricting the nonlinear residual to shells 16 and above reduces the excessive large-scale damping of the unrestricted FNO.",
+  "protocol": "Use the same 176 seed windows (800\u2013975), starting at DNS step 250, as the matched CNN. Regress the discrete filtered-DNS residual on the forced coarse base state, independently at each rFFT mode, using all 30 transitions per window and a real multiplier with ridge 1e-10 times maximum accumulated mode power. Set zero-mode gain to zero. Freeze the linear gain. Initialise the same FNO from seed zero with a zero readout and restrict its additive residual to rounded shells >=16. Train through the solver with rollout vorticity MSE, fresh Adam 1e-4, and 16/32/128 updates at unrolls 1/5/30. Freeze candidate and linear gain before evaluating once alongside the previously frozen matched CNN and linear gain alone at mode-4 amplitude 1.75, drag 0.1, seeds 10024\u201310031 for 500 steps. Metrics and diagnostics are the same as in the parent protocol.",
+  "decision_rule": "All rollouts finite; FNO median high-band NMSE at most 90% of CNN median in shells 22\u201332 over steps 251\u2013500; FNO wins on at least 6 of 8 paired trajectories; FNO median 30-step MSE at most 105% of CNN median. Use the linear-only arm to attribute any improvement.",
+  "budget": "18 minutes total local experiment execution including retries; no cluster or paid services.",
+  "linear": [],
+  "parent": "2026-12-11-forced-closure-fno",
+  "tags": [],
+  "verdict": null
+}

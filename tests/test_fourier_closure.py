@@ -48,3 +48,19 @@ def test_structure_metric_detects_phase_error_with_identical_spectrum() -> None:
     score = score_structure(-wave, wave)
     np.testing.assert_allclose(score["high_shell_nmse"], 4.0, rtol=1e-12)
     assert max(score["amplitude_error_by_shell"]) == 0.0
+
+
+def test_targeted_residual_keeps_the_linear_response_at_large_scales() -> None:
+    from tesseract_hybrid_closure.forced_operator_residual import (
+        build_residual,
+        linear_correction,
+    )
+
+    x = jnp.arange(64, dtype=jnp.float32) * (2 * jnp.pi / 64)
+    low = jnp.broadcast_to(jnp.cos(4 * x), (1, 64, 64))
+    high = jnp.broadcast_to(jnp.cos(24 * x), (1, 64, 64))
+    gain = jnp.full((64, 33), -2.0)
+    correction = build_residual(lambda p, omega: p * omega, gain)
+    result = correction(jnp.float32(3.0), low + high)
+    expected = linear_correction(gain, low + high) + 3.0 * high
+    np.testing.assert_allclose(result, expected, atol=2e-5, rtol=1e-5)

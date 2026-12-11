@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-11-forced-closure-fno",
   "title": "forced closure fno",
-  "status": "registered",
+  "status": "complete",
   "created": "2026-12-11T09:15:22+00:00",
   "question": "Does a full-band FNO recover small-scale vorticity structure more accurately than the existing matched CNN in a new forced-flow regime?",
   "hypothesis": "Mode-specific global mixing reduces the phase-sensitive error in vorticity on shells 22\u201332 in free rollouts.",
@@ -12,5 +12,9 @@
   "linear": [],
   "parent": "2026-12-11-forced-closure-transfer",
   "tags": [],
-  "verdict": null
+  "verdict": {
+    "status": "complete",
+    "text": "FNO high-shell vorticity NMSE was lower on all eight runs, with a 3.04% median reduction (1.5621 vs 1.6112) in shells 22\u201332. This missed the 10% minimum and the 30-step MSE was 30.47% higher (0.09403 vs 0.07207), exceeding the 5% guardrail. All trajectories were finite. Shared-DNS corrections improved near the cutoff but strongly overdamped larger scales. This protocol did not meet the goal.",
+    "date": "2026-12-11T09:25:19+00:00"
+  }
 }

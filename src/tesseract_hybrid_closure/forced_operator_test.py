@@ -3,6 +3,7 @@
 import argparse
 import io
 import os
+from collections.abc import Callable
 from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
@@ -46,16 +47,24 @@ DNS_CONFIG = DNSConfig(dt=0.002, vorticity_amplitude=20)
 
 
 def train_pair(
-    params: dict[str, jax.Array], closures: dict[str, Closure]
+    params: dict[str, jax.Array],
+    closures: dict[str, Closure],
+    *,
+    window: Callable[[int], jax.Array] | None = None,
 ) -> list[dict]:
     """Advance two independent Adam states on identical DNS windows."""
     stepper = ForcedVorticityStepper(SOLVER_CONFIG, TRAIN_FORCING)
-    generate = forced_reference_generator(
-        DNS_CONFIG,
-        TRAIN_FORCING,
-        TRAIN_START_STEP + max(UNROLL_CURRICULUM),
-        split="train",
-    )
+    if window is None:
+        generate = forced_reference_generator(
+            DNS_CONFIG,
+            TRAIN_FORCING,
+            TRAIN_START_STEP + max(UNROLL_CURRICULUM),
+            split="train",
+        )
+
+        def window(seed: int) -> jax.Array:
+            return generate(seed).targets[TRAIN_START_STEP - 1 :]
+
     optimiser = optax.adam(LEARNING_RATE)
     states = {name: optimiser.init(value) for name, value in params.items()}
 
@@ -84,9 +93,9 @@ def train_pair(
         }
         for index in range(1, count + 1):
             seed = FIRST_TRAIN_SEED + len(history)
-            reference = generate(seed)
-            initial = reference.targets[TRAIN_START_STEP - 1]
-            target = reference.targets[TRAIN_START_STEP : TRAIN_START_STEP + unroll]
+            states_window = window(seed)
+            initial = states_window[0]
+            target = states_window[1 : unroll + 1]
             row = {"seed": seed, "unroll": unroll}
             for name, update in updates.items():
                 params[name], states[name], loss, finite = update(
@@ -97,11 +106,10 @@ def train_pair(
                 row[f"{name}_mse"] = float(loss)
             history.append(row)
             if index == 1 or index % 8 == 0:
-                print(
-                    f"Unroll {unroll}, update {index}/{count} · "
-                    f"CNN {row['cnn_mse']:.5f} · FNO {row['fno_mse']:.5f}",
-                    flush=True,
+                losses = " · ".join(
+                    f"{name} {row[f'{name}_mse']:.5f}" for name in updates
                 )
+                print(f"Unroll {unroll}, update {index}/{count} · {losses}", flush=True)
     return history
 
 
@@ -123,11 +131,16 @@ def score_structure(prediction: np.ndarray, target: np.ndarray) -> dict:
 
 
 def evaluate_pair(
-    params: dict[str, jax.Array], closures: dict[str, Closure], output: Path
+    params: dict[str, jax.Array],
+    closures: dict[str, Closure],
+    output: Path,
+    *,
+    forcing: KolmogorovForcing = HELD_OUT_FORCING,
+    seeds: tuple[int, ...] = HELD_OUT_SEEDS,
 ) -> tuple[list[dict], dict]:
-    stepper = ForcedVorticityStepper(SOLVER_CONFIG, HELD_OUT_FORCING)
+    stepper = ForcedVorticityStepper(SOLVER_CONFIG, forcing)
     generate = forced_reference_generator(
-        DNS_CONFIG, HELD_OUT_FORCING, PILOT_STEPS, split="validation"
+        DNS_CONFIG, forcing, PILOT_STEPS, split="validation"
     )
 
     def make_rollout(closure: Closure):
@@ -137,7 +150,7 @@ def evaluate_pair(
 
     rollouts = {name: make_rollout(closure) for name, closure in closures.items()}
     rows = []
-    for seed in HELD_OUT_SEEDS:
+    for seed in seeds:
         started = perf_counter()
         reference = generate(seed)
         target = np.asarray(reference.targets)
@@ -156,7 +169,7 @@ def evaluate_pair(
                     stepper, params[name], reference, closure=closures[name]
                 )
             scores[name] = score
-        if seed == HELD_OUT_SEEDS[0]:
+        if seed == seeds[0]:
             with (output / "snapshots.npz").open("xb") as stream:
                 steps = np.array([30, 250, 500])
                 snapshots = {name: field[steps - 1] for name, field in fields.items()}
