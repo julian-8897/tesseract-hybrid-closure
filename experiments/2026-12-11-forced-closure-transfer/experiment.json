@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "2026-12-11-forced-closure-transfer",
+  "title": "forced closure transfer",
+  "status": "registered",
+  "created": "2026-12-11T08:41:15+00:00",
+  "question": "How does the frozen decaying-flow checkpoint transfer to short Kolmogorov-flow rollouts, and which scales does its correction bias?",
+  "hypothesis": null,
+  "protocol": "Exponax KolmogorovFlowVorticity, velocity forcing amplitude 1 at mode 4, drag 0.1, 2pi domain, 256^2 DNS and 64^2 LES, ETDRK2, dt=0.002, nu=0.001, initial peak |vorticity|=20, frozen submitted checkpoint digest 8ed5b36f. One timing run on validation seed 10000, then seeds 10000\u201310003 for 500 steps each. Compare no closure, frozen CNN and clipped dynamic Smagorinsky against the same filtered DNS. Record prefix-30 MSE, mean absolute log-ratio of time-averaged enstrophy on steps 251\u2013500 for shells 1\u201332, and signed CNN vs DNS one-step enstrophy increments every tenth step from 251 through 491 on identical filtered DNS states.",
+  "decision_rule": "Pilot is diagnostic: report per-seed finiteness and both metrics, and use reproducible signed transfer errors and mean-mode drift to select at most one candidate change. Do not infer stationary turbulence from this transient. The original decaying test split stays sealed.",
+  "budget": "25 minutes total local pilot execution including timing and retries, no cluster or paid services.",
+  "linear": [],
+  "parent": null,
+  "tags": [],
+  "verdict": null
+}

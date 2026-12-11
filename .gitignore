@@ -18,3 +18,6 @@ dist/
 AGENTS.md
 CLAUDE.md
 notebooks/__marimo__/
+
+# exp: run outputs stay out of Git; records live in experiments/
+/outputs/
