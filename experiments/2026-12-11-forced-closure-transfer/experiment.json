@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-11-forced-closure-transfer",
   "title": "forced closure transfer",
-  "status": "running",
+  "status": "complete",
   "created": "2026-12-11T08:41:15+00:00",
   "question": "How does the frozen decaying-flow checkpoint transfer to short Kolmogorov-flow rollouts, and which scales does its correction bias?",
   "hypothesis": null,
@@ -12,5 +12,9 @@
   "linear": [],
   "parent": null,
   "tags": [],
-  "verdict": null
+  "verdict": {
+    "status": "complete",
+    "text": "Four of four rollouts were finite for all three methods. Median 30-step MSE was 0.0092974 (CNN), 0.0926366 (no closure) and 0.0930204 (dynamic Smagorinsky). Median late-window enstrophy log-distance was 0.256015, 0.311133 and 0.229600, respectively. On shared DNS states the CNN removed too little enstrophy in shells 22\u201332 on all four seeds: DNS-defined mean correction rates ranged from -1.414 to -1.132 versus CNN rates from -0.114 to +0.035. These are transient forced-flow diagnostics. Follow up with a matched high-shell spectral objective.",
+    "date": "2026-12-11T08:44:33+00:00"
+  }
 }

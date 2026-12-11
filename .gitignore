@@ -9,7 +9,7 @@ __pycache__/
 .env.*
 !*.example
 artifacts/
-runs/
+/runs/
 build/
 dist/
 *.egg-info/

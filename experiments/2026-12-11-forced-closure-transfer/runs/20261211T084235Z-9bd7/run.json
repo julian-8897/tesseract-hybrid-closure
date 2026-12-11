@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "run_id": "20261211T084235Z-9bd7",
+  "experiment": "2026-12-11-forced-closure-transfer",
+  "status": "succeeded",
+  "backend": {
+    "kind": "local",
+    "job_id": null
+  },
+  "command": [
+    "timeout",
+    "300",
+    "uv",
+    "run",
+    "python",
+    "-m",
+    "tesseract_hybrid_closure.forced_pilot",
+    "--checkpoint",
+    "runs/w2-calibrated-a20-dt002-100x3/stage-unroll-30-updates-700.pkl",
+    "--timing-only"
+  ],
+  "cwd": ".",
+  "started": "2026-12-11T08:42:35+00:00",
+  "ended": "2026-12-11T08:42:58+00:00",
+  "duration_s": 23.755,
+  "exit_code": 0,
+  "git": {
+    "commit": "b2aa459ef350c591898f5d6af3ecd422487f72e8",
+    "branch": "research/forced-closure-pilot",
+    "dirty": false,
+    "diff_sha256": null,
+    "untracked": []
+  },
+  "config": null,
+  "seeds": [
+    10000
+  ],
+  "data": [
+    {
+      "path": "runs/w2-calibrated-a20-dt002-100x3/stage-unroll-30-updates-700.pkl",
+      "version": null,
+      "exists": true,
+      "size_bytes": 9881086,
+      "sha256": "8ed5b36fac902e61fcd3a1749f727f6928c93f3b7303e5781f5f66ce86c2e9b7"
+    }
+  ],
+  "env": {
+    "host": "Mac",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "exp_python": "3.13.11",
+    "uv_lock_sha256": "3d05fde90a074bfeb80f4be95ca81e634d48ad007c754a20dce77e8e3fd44812",
+    "gpus": [],
+    "slurm_job_id": null
+  },
+  "output_dir": "outputs/2026-12-11-forced-closure-transfer/20261211T084235Z-9bd7",
+  "metrics": {
+    "seed_count": 1,
+    "frozen_cnn_finite_count": 1,
+    "frozen_cnn_median_mse_30": 0.010707983747124672,
+    "frozen_cnn_median_late_enstrophy_log_distance": 0.27657539526782177,
+    "no_closure_finite_count": 1,
+    "no_closure_median_mse_30": 0.11166246980428696,
+    "no_closure_median_late_enstrophy_log_distance": 0.3204711034271617,
+    "dynamic_smagorinsky_finite_count": 1,
+    "dynamic_smagorinsky_median_mse_30": 0.11191234737634659,
+    "dynamic_smagorinsky_median_late_enstrophy_log_distance": 0.21316860193663972
+  },
+  "note": "One-seed timing preflight"
+}
