@@ -13,7 +13,7 @@ import jax.numpy as jnp
 import numpy as np
 
 from .baselines import smagorinsky_rollout
-from .closure import apply_closure
+from .closure import Closure, apply_closure
 from .configs import DNSConfig, SolverConfig
 from .data import ReferenceTrajectory
 from .final_eval import load_candidate_params_with_digest
@@ -61,7 +61,11 @@ def score_trajectory(prediction: np.ndarray, target: np.ndarray) -> dict:
 
 
 def shared_state_transfer(
-    stepper: ForcedVorticityStepper, params: jax.Array, reference: ReferenceTrajectory
+    stepper: ForcedVorticityStepper,
+    params: jax.Array,
+    reference: ReferenceTrajectory,
+    *,
+    closure: Closure = apply_closure,
 ) -> dict:
     """Compare enstrophy increments from the same forced base state."""
     indices = np.arange(PILOT_WINDOW_START - 1, PILOT_STEPS, 10)
@@ -71,7 +75,7 @@ def shared_state_transfer(
 
     def correct(state: jax.Array) -> tuple[jax.Array, jax.Array]:
         base = stepper(state)
-        return base, base + stepper.config.dt * apply_closure(params, base)
+        return base, base + stepper.config.dt * closure(params, base)
 
     base, prediction = jax.lax.map(correct, preceding[indices])
     base_z = enstrophy_by_shell(np.asarray(base))

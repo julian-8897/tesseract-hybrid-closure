@@ -60,18 +60,19 @@ def parameter_count() -> int:
     return sum(parameter.numel() for parameter in _reference_model().parameters())
 
 
-def initial_parameters() -> np.ndarray:
-    """Return deterministic flattened float32 closure parameters."""
+def initial_parameters(model: nn.Module | None = None) -> np.ndarray:
+    """Flatten the supplied module, or the deterministically seeded CNN."""
+    model = _reference_model() if model is None else model
     arrays = [
-        parameter.detach().cpu().numpy().reshape(-1)
-        for parameter in _reference_model().parameters()
+        parameter.detach().cpu().numpy().reshape(-1) for parameter in model.parameters()
     ]
     return np.concatenate(arrays).astype(np.float32)
 
 
-def _parameter_mapping(params_flat: torch.Tensor) -> dict[str, torch.Tensor]:
-    model = _reference_model()
-    expected = parameter_count()
+def _parameter_mapping(
+    params_flat: torch.Tensor, model: nn.Module
+) -> dict[str, torch.Tensor]:
+    expected = sum(parameter.numel() for parameter in model.parameters())
     if params_flat.ndim != 1 or params_flat.numel() != expected:
         raise ValueError(
             f"params_flat must have shape ({expected},), got {tuple(params_flat.shape)}"
@@ -97,23 +98,30 @@ def _validate_omega(omega: np.ndarray) -> None:
         raise ValueError("omega must contain only finite values")
 
 
-def torch_forward(params_flat: np.ndarray, omega: np.ndarray) -> np.ndarray:
+def torch_forward(
+    params_flat: np.ndarray, omega: np.ndarray, *, model: nn.Module | None = None
+) -> np.ndarray:
     """Evaluate the PyTorch closure from NumPy boundary values."""
     params_array = np.asarray(params_flat, dtype=np.float32)
     omega_array = np.asarray(omega)
     _validate_omega(omega_array)
+    model = _reference_model() if model is None else model
 
     params_tensor = torch.from_numpy(np.array(params_array, copy=True))
     omega_tensor = torch.from_numpy(np.array(omega_array, copy=True)).unsqueeze(0)
     with torch.no_grad():
         tendency = functional_call(
-            _reference_model(), _parameter_mapping(params_tensor), (omega_tensor,)
+            model, _parameter_mapping(params_tensor, model), (omega_tensor,)
         )
     return tendency.squeeze(0).cpu().numpy().astype(np.float32, copy=False)
 
 
 def torch_vjp(
-    params_flat: np.ndarray, omega: np.ndarray, cotangent: np.ndarray
+    params_flat: np.ndarray,
+    omega: np.ndarray,
+    cotangent: np.ndarray,
+    *,
+    model: nn.Module | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Evaluate the PyTorch VJP with respect to parameters and vorticity."""
     params_array = np.asarray(params_flat, dtype=np.float32)
@@ -125,13 +133,14 @@ def torch_vjp(
             "cotangent must match omega shape: "
             f"expected {omega_array.shape}, got {cotangent_array.shape}"
         )
+    model = _reference_model() if model is None else model
 
     params_tensor = torch.from_numpy(np.array(params_array, copy=True)).requires_grad_()
     omega_tensor = (
         torch.from_numpy(np.array(omega_array, copy=True)).unsqueeze(0).requires_grad_()
     )
     tendency = functional_call(
-        _reference_model(), _parameter_mapping(params_tensor), (omega_tensor,)
+        model, _parameter_mapping(params_tensor, model), (omega_tensor,)
     )
     cotangent_tensor = torch.from_numpy(np.array(cotangent_array, copy=True)).unsqueeze(
         0

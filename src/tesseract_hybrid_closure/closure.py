@@ -1,10 +1,13 @@
-"""JAX reverse-mode bridge for the PyTorch scalar SGS closure."""
+"""JAX reverse-mode bridge for PyTorch scalar SGS closures."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from functools import partial
+
 import jax
 import jax.numpy as jnp
-import numpy as np
+from torch import nn
 
 from .torch_closure import (
     ScalarTendencyCNN,
@@ -14,62 +17,48 @@ from .torch_closure import (
     torch_vjp,
 )
 
-
-def _closure_callback(params_flat: np.ndarray, omega: np.ndarray) -> np.ndarray:
-    return torch_forward(params_flat, omega)
+Closure = Callable[[jax.Array, jax.Array], jax.Array]
 
 
-def _closure_vjp_callback(
-    params_flat: np.ndarray, omega: np.ndarray, cotangent: np.ndarray
-) -> tuple[np.ndarray, np.ndarray]:
-    return torch_vjp(params_flat, omega, cotangent)
+def make_torch_closure(model: nn.Module | None = None) -> Closure:
+    """Bind a module to the existing flattened-parameter JAX/PyTorch boundary."""
+    forward = partial(torch_forward, model=model)
+    transpose = partial(torch_vjp, model=model)
+
+    @jax.custom_vjp
+    def apply(params_flat: jax.Array, omega: jax.Array) -> jax.Array:
+        output_spec = jax.ShapeDtypeStruct(omega.shape, jnp.float32)
+        return jax.pure_callback(
+            forward, output_spec, params_flat, omega, vmap_method="sequential"
+        )
+
+    def apply_fwd(params_flat, omega):
+        return apply(params_flat, omega), (params_flat, omega)
+
+    def apply_bwd(residuals, cotangent):
+        params_flat, omega = residuals
+        result_spec = (
+            jax.ShapeDtypeStruct(params_flat.shape, jnp.float32),
+            jax.ShapeDtypeStruct(omega.shape, jnp.float32),
+        )
+        return jax.pure_callback(
+            transpose,
+            result_spec,
+            params_flat,
+            omega,
+            cotangent,
+            vmap_method="sequential",
+        )
+
+    apply.defvjp(apply_fwd, apply_bwd)
+    return apply
 
 
-@jax.custom_vjp
-def apply_closure(params_flat: jax.Array, omega: jax.Array) -> jax.Array:
-    """Apply PyTorch through a callback carrying an explicit reverse-mode rule."""
-    output_spec = jax.ShapeDtypeStruct(omega.shape, jnp.float32)
-    return jax.pure_callback(
-        _closure_callback,
-        output_spec,
-        params_flat,
-        omega,
-        vmap_method="sequential",
-    )
-
-
-def _apply_closure_fwd(
-    params_flat: jax.Array, omega: jax.Array
-) -> tuple[jax.Array, tuple[jax.Array, jax.Array]]:
-    tendency = apply_closure(params_flat, omega)
-    return tendency, (params_flat, omega)
-
-
-def _apply_closure_bwd(
-    residuals: tuple[jax.Array, jax.Array], cotangent: jax.Array
-) -> tuple[jax.Array, jax.Array]:
-    params_flat, omega = residuals
-    result_spec = (
-        jax.ShapeDtypeStruct(params_flat.shape, jnp.float32),
-        jax.ShapeDtypeStruct(omega.shape, jnp.float32),
-    )
-    return jax.pure_callback(
-        _closure_vjp_callback,
-        result_spec,
-        params_flat,
-        omega,
-        cotangent,
-        vmap_method="sequential",
-    )
-
-
-apply_closure.defvjp(_apply_closure_fwd, _apply_closure_bwd)
+apply_closure = make_torch_closure()
 
 __all__ = [
     "ScalarTendencyCNN",
     "apply_closure",
     "initial_parameters",
     "parameter_count",
-    "torch_forward",
-    "torch_vjp",
 ]

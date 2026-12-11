@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "2026-12-11-forced-closure-fno",
+  "title": "forced closure fno",
+  "status": "registered",
+  "created": "2026-12-11T09:15:22+00:00",
+  "question": "Does a full-band FNO recover small-scale vorticity structure more accurately than the existing matched CNN in a new forced-flow regime?",
+  "hypothesis": "Mode-specific global mixing reduces the phase-sensitive error in vorticity on shells 22\u201332 in free rollouts.",
+  "protocol": "Train the existing 822977-parameter CNN and a four-block full-band rank-7 width-48 FNO from seed-zero initialisation using PyTorch and the same JAX VJP bridge. Adam 1e-4, rollout vorticity MSE, 16/32/128 updates at unrolls 1/5/30 on seeds 800\u2013975, one DNS window per seed starting at step 250. Mode-4 amplitude 1 and drag 0.1, 64^2 LES, 256^2 DNS, ETDRK2 dt=0.002, nu=0.001, initial peak abs(vorticity)=20. Hash both checkpoints before evaluating once at fresh amplitude 1.25, seeds 10016\u201310023, 500 steps. Primary structure metric is squared Fourier residual in shells 22\u201332 divided by reference band power, both summed over steps 251\u2013500 and band modes. Record per-shell amplitude and phase errors, late-window spectral distance, prefix-30 MSE and signed one-step enstrophy transfer on shared DNS states.",
+  "decision_rule": "All rollouts finite; FNO median high-band NMSE at most 90% of CNN median and FNO wins on at least 6 of 8 paired trajectories; FNO median 30-step MSE at most 105% of CNN median. Diagnose which shells and error components change. A miss does not complete the user goal of improved retained structure.",
+  "budget": "24 minutes total local experiment execution including retries; no cluster or paid services.",
+  "linear": [],
+  "parent": "2026-12-11-forced-closure-transfer",
+  "tags": [],
+  "verdict": null
+}

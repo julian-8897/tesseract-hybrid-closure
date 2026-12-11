@@ -5,7 +5,7 @@ from __future__ import annotations
 import jax
 import jax.numpy as jnp
 
-from .closure import apply_closure
+from .closure import Closure, apply_closure
 from .components import operator_split_step
 from .solver import CoarseVorticityStepper
 
@@ -15,13 +15,15 @@ def closure_rollout(
     params_flat: jax.Array,
     initial_state: jax.Array,
     num_steps: int,
+    *,
+    closure: Closure = apply_closure,
 ) -> jax.Array:
     """Roll out the hybrid model, rematerialising each composed step."""
     if int(num_steps) <= 0:
         raise ValueError("num_steps must be positive")
 
     rematerialised_step = jax.checkpoint(
-        lambda state: operator_split_step(stepper, params_flat, state)
+        lambda state: operator_split_step(stepper, params_flat, state, closure=closure)
     )
 
     def scan_step(state: jax.Array, _: None) -> tuple[jax.Array, jax.Array]:
