@@ -17,6 +17,12 @@ from .data import (
 )
 
 FRESH_FORCED_SEEDS = range(30000, 30008)
+# Forced-only confirmation seeds, disjoint from every locked split.
+FORCED_TEST_SEEDS = range(31000, 31032)
+FORCED_SPLITS = {
+    "forced-validation": FRESH_FORCED_SEEDS,
+    "forced-test": FORCED_TEST_SEEDS,
+}
 
 
 @dataclass(frozen=True)
@@ -74,11 +80,7 @@ def forced_reference_generator(
     """Compile one scan for all independent trajectories in a split."""
     if num_steps <= 0:
         raise ValueError("num_steps must be positive")
-    allowed_seeds = (
-        FRESH_FORCED_SEEDS
-        if split == "forced-validation"
-        else seed_range_for_split(split)
-    )
+    allowed_seeds = FORCED_SPLITS.get(split) or seed_range_for_split(split)
     stepper = ForcedVorticityStepper(config, forcing)
 
     @jax.jit

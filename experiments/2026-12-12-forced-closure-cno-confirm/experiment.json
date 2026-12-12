@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "2026-12-12-forced-closure-cno-confirm",
+  "title": "forced closure cno confirm",
+  "status": "registered",
+  "created": "2026-12-12T11:39:45+00:00",
+  "question": "Does the CNO gain over the matched CNN replicate on unused forced seeds at a new forcing amplitude, and does the CNO stay statistically faithful at large scales over a 1500-step horizon?",
+  "hypothesis": "The shells 22-32 and 30-step gains replicate; forced-mode damping seen on shared states does not cause long-horizon spectral drift worse than the CNN.",
+  "protocol": "Evaluation only, no training. Frozen CNO from run 20261212T094450Z-88e5 and frozen CNN from 20261211T091613Z-f93a, hashes checked against the CNO run's training.json. Kolmogorov mode-4 forcing amplitude 1.5 (not used with either checkpoint before), drag 0.1, new forced-only test seeds 31000-31007 (range 31000-31031, disjoint from all locked splits and never evaluated), 1500 coarse steps, same solver and DNS settings as the CNO run. Replication metrics use the unchanged 500-step definitions: shells 22-32 NMSE over steps 251-500 and 30-step MSE. Long-horizon window is steps 1001-1500: enstrophy spectrum log-distance over shells 1-kmax, absolute log ratio of model to DNS enstrophy in forced shell 4, plus diagnostic shells 0-12 and all-shell field NMSE. Shared-state transfer on steps 251-500. Horizon reduced from the discussed 2000 to 1500 steps after a training-seed timing check showed about 140 s per seed at 2000 steps.",
+  "decision_rule": "All 16 rollouts finite through 1500 steps. Replication: CNO median shells 22-32 NMSE at most 90% of CNN, at least 6 of 8 wins, CNO median 30-step MSE at most 105% of CNN. Long horizon: CNO median long-window enstrophy log-distance at most 110% of CNN, and CNO median forced-shell log error at most max(110% of CNN, 0.05). Pass requires both replication and long horizon. Large-shell and total NMSE are diagnostics only.",
+  "budget": "25 minutes total local execution including retries (expected about 15); no cluster or paid services.",
+  "linear": [],
+  "parent": "2026-12-12-forced-closure-cno",
+  "tags": [],
+  "verdict": null
+}

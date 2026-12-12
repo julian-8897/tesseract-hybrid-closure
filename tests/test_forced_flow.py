@@ -52,3 +52,24 @@ def test_high_shell_loss_matches_reference_bins_and_has_finite_zero_gradient() -
     perturbed_gradient = jax.grad(spectral_loss)(fields * 1.1, fields, masks)
     assert np.isfinite(perturbed_gradient).all()
     assert np.linalg.norm(perturbed_gradient) > 0
+
+
+def test_forced_only_seed_ranges_are_disjoint_from_locked_splits() -> None:
+    from tesseract_hybrid_closure.configs import seed_range_for_split
+    from tesseract_hybrid_closure.forced_flow import (
+        FORCED_SPLITS,
+        KolmogorovForcing,
+        forced_reference_generator,
+    )
+
+    locked = set()
+    for split in ("train", "validation", "test"):
+        locked |= set(seed_range_for_split(split))
+    forced = [set(seeds) for seeds in FORCED_SPLITS.values()]
+    assert all(seeds.isdisjoint(locked) for seeds in forced)
+    assert forced[0].isdisjoint(forced[1])
+    generate = forced_reference_generator(
+        DNSConfig(), KolmogorovForcing(), 1, split="forced-test"
+    )
+    with pytest.raises(ValueError, match="outside"):
+        generate(30000)
