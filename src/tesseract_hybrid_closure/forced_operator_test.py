@@ -138,6 +138,7 @@ def evaluate_pair(
     forcing: KolmogorovForcing = HELD_OUT_FORCING,
     seeds: tuple[int, ...] = HELD_OUT_SEEDS,
     split: str = "validation",
+    candidate: str = "fno",
 ) -> tuple[list[dict], dict]:
     stepper = ForcedVorticityStepper(SOLVER_CONFIG, forcing)
     generate = forced_reference_generator(DNS_CONFIG, forcing, PILOT_STEPS, split=split)
@@ -187,16 +188,17 @@ def evaluate_pair(
                 metrics[f"{name}_median_{key}"] = median(score[key] for score in scores)
     if all(metrics[f"{name}_finite_count"] == len(rows) for name in closures):
         wins = sum(
-            row["methods"]["fno"]["high_shell_nmse"]
+            row["methods"][candidate]["high_shell_nmse"]
             < row["methods"]["cnn"]["high_shell_nmse"]
             for row in rows
         )
-        metrics["fno_high_shell_wins"] = wins
+        metrics[f"{candidate}_high_shell_wins"] = wins
         metrics["passed"] = (
             wins >= 6
-            and metrics["fno_median_high_shell_nmse"]
+            and metrics[f"{candidate}_median_high_shell_nmse"]
             <= 0.9 * metrics["cnn_median_high_shell_nmse"]
-            and metrics["fno_median_mse_30"] <= 1.05 * metrics["cnn_median_mse_30"]
+            and metrics[f"{candidate}_median_mse_30"]
+            <= 1.05 * metrics["cnn_median_mse_30"]
         )
     return rows, metrics
 

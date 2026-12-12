@@ -76,3 +76,51 @@ def test_frozen_cnn_keeps_the_field_gradient() -> None:
     cnn_output, cnn_pullback = jax.vjp(lambda x: apply_closure(params, x), state)
     np.testing.assert_array_equal(fixed_output, cnn_output)
     np.testing.assert_array_equal(fixed_pullback(state)[0], cnn_pullback(state)[0])
+
+
+def test_periodic_resampling_is_exact_for_band_limited_fields() -> None:
+    from tesseract_hybrid_closure.conv_operator import resample
+
+    x = torch.arange(64, dtype=torch.float64) * (2 * np.pi / 64)
+    field = (
+        0.5
+        + torch.cos(3 * x)[:, None] * torch.sin(5 * x)[None, :]
+        + torch.sin(7 * x)[None, :]
+    ).expand(2, 1, 64, 64)
+    coarse = resample(field, 16)
+    np.testing.assert_allclose(coarse, field[..., ::4, ::4], atol=1e-12)
+    np.testing.assert_allclose(resample(coarse, 64), field, atol=1e-12)
+    fine = resample(field, 128)
+    np.testing.assert_allclose(fine[..., ::2, ::2], field, atol=1e-12)
+
+
+def test_cno_commutes_with_coarsest_grid_shifts_and_routes_gradients() -> None:
+    from tesseract_hybrid_closure.conv_operator import ConvolutionalTendencyOperator
+
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(0)
+        model = ConvolutionalTendencyOperator().double()
+        omega = torch.randn(1, 1, 64, 64, dtype=torch.float64)
+    with torch.no_grad():
+        shifted = model(torch.roll(omega, (4, -8), dims=(-2, -1)))
+        expected = torch.roll(model(omega), (4, -8), dims=(-2, -1))
+    np.testing.assert_allclose(shifted, expected, atol=1e-10)
+
+    model = model.float()
+    closure = make_torch_closure(model)
+    params = jnp.asarray(initial_parameters(model))
+    stepper = CoarseVorticityStepper(SolverConfig(dt=0.002))
+    state = jax.random.normal(jax.random.key(31), (1, 64, 64), dtype=jnp.float32)
+
+    def loss(p):
+        prediction = closure_rollout(stepper, p, state, 2, closure=closure)
+        return jnp.mean(prediction**2)
+
+    gradient = np.asarray(jax.grad(loss)(params))
+    assert np.isfinite(gradient).all()
+    start = 0
+    for name, parameter in model.named_parameters():
+        end = start + parameter.numel()
+        assert np.abs(gradient[start:end]).max() > 0, name
+        start = end
+    assert start == gradient.size
