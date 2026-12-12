@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "run_id": "20261212T094450Z-88e5",
+  "experiment": "2026-12-12-forced-closure-cno",
+  "status": "succeeded",
+  "backend": {
+    "kind": "local",
+    "job_id": null
+  },
+  "command": [
+    "timeout",
+    "1440",
+    "uv",
+    "run",
+    "python",
+    "-m",
+    "tesseract_hybrid_closure.forced_operator_cno",
+    "--matched-run",
+    "outputs/2026-12-11-forced-closure-fno/20261211T091613Z-f93a"
+  ],
+  "cwd": ".",
+  "started": "2026-12-12T09:44:50+00:00",
+  "ended": "2026-12-12T10:01:26+00:00",
+  "duration_s": 996.767,
+  "exit_code": 0,
+  "git": {
+    "commit": "beeeff2fff2718a21ca91db1fb4fae9a37e2fe9f",
+    "branch": "research/forced-fno-closure",
+    "dirty": false,
+    "diff_sha256": null,
+    "untracked": []
+  },
+  "config": null,
+  "seeds": [],
+  "data": [],
+  "env": {
+    "host": "Mac",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "exp_python": "3.13.11",
+    "uv_lock_sha256": "3d05fde90a074bfeb80f4be95ca81e634d48ad007c754a20dce77e8e3fd44812",
+    "gpus": [],
+    "slurm_job_id": null
+  },
+  "output_dir": "outputs/2026-12-12-forced-closure-cno/20261212T094450Z-88e5",
+  "metrics": {
+    "seed_count": 8,
+    "passed": true,
+    "cnn_finite_count": 8,
+    "cnn_median_mse_30": 0.0720742717385292,
+    "cnn_median_late_enstrophy_log_distance": 0.4459410411717206,
+    "cnn_median_high_shell_nmse": 1.6111517293489779,
+    "cno_finite_count": 8,
+    "cno_median_mse_30": 0.059743914753198624,
+    "cno_median_late_enstrophy_log_distance": 0.4507263389185888,
+    "cno_median_high_shell_nmse": 0.9249760851911621,
+    "cno_high_shell_wins": 8
+  },
+  "note": null
+}

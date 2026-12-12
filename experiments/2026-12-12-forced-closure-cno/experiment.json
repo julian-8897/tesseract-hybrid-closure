@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-12-forced-closure-cno",
   "title": "forced closure cno",
-  "status": "registered",
+  "status": "complete",
   "created": "2026-12-12T09:43:43+00:00",
   "question": "Does a periodic convolutional neural operator recover small-scale vorticity structure better than the matched CNN without losing short-horizon accuracy in the forced flow?",
   "hypothesis": "Keeping full-resolution local convolutions while adding band-limited 32^2 and 16^2 levels improves shells 22-32 without the large-scale over-damping seen with the FNO variants.",
@@ -12,5 +12,9 @@
   "linear": [],
   "parent": "2026-12-11-forced-closure-fno",
   "tags": [],
-  "verdict": null
+  "verdict": {
+    "status": "complete",
+    "text": "Passed the registered gate (run 20261212T094450Z-88e5, 16.6 min). All 16 rollouts finite. CNO median shells 22-32 NMSE 0.9250 vs CNN 1.6112 (42.6% lower, 8/8 paired wins, per-seed reductions 41-47%). Median 30-step MSE 0.05974 vs 0.07207 (17.1% lower, lower on all 8 seeds). Median late enstrophy log-distance 0.4507 vs 0.4459 (1.1% higher, mixed by seed). Exploratory: total late-window NMSE over all shells fell about 31%, but normalised error in shells 0-12 roughly doubled (median 0.02 to 0.04) and every seed was worse there. On shared DNS states (eight-seed medians) the CNO damps the forced shell 4 at -0.49 vs DNS +0.03 and CNN -0.18, and in shells 22-32 removes -1.68 vs DNS -1.49 and CNN -0.83, a slight over-correction. The CNN arm reproduced f93a exactly on 5 of 8 seeds and within 7e-7 on the others. Evaluated on the same validation seeds as the FNO run, so confirmation on unused seeds is the next step.",
+    "date": "2026-12-12T10:02:31+00:00"
+  }
 }

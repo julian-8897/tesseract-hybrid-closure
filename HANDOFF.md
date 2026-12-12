@@ -1,54 +1,58 @@
-# Last session · 2026-12-11
+# Last session · 2026-12-12
 
-The original matched CNN and four-block full-band FNO comparison is complete.
-Experiment `2026-12-11-forced-closure-fno`, run `20261211T091613Z-f93a`
-at `800d4ed`, missed the registered gate. It won 8/8 on high-shell vorticity
-NMSE and improved the median by 3.04% in shells 22–32, below the 10% target.
-The 30-step MSE rose by 30.47%, above the 5% guardrail. Exploratory shells
-16–21 improved by 15.98% in median field NMSE. The shared-state correction
-showed excessive damping at large scales. See the
-[per-seed evaluation](docs/results/forced-closure-fno-evaluation.json).
+The periodic convolutional neural operator (CNO) comparison passed its
+registered gate. Experiment `2026-12-12-forced-closure-cno`, run
+`20261212T094450Z-88e5` at `beeeff2` (clean tree, 16.6 min), trained a
+three-level CNO U-Net (`conv_operator.py`, 64²/32²/16², 844,913 parameters)
+on the same windows as the FNO comparison. It was evaluated against the frozen
+CNN from run `20261211T091613Z-f93a` at forcing amplitude 1.25 on seeds
+10016–10023 over 500 steps. Command:
 
-The targeted follow-up, `2026-12-11-forced-closure-fno-residual` run
-`20261211T092727Z-3aef` at `5776de1`, trained an FNO correction on shells 16
-and above on top of a fitted linear spectral correction. At forcing amplitude
-1.75, it reduced median shells 22–32 field error by 21.62% against the CNN
-and by 17.32% against the linear-only arm. All eight paired runs favoured the
-FNO on the small-scale metric. The 30-step MSE was 42.88% higher than the CNN,
-so the joint decision is a fail. See the
-[per-seed evaluation](docs/results/forced-closure-fno-residual-evaluation.json).
-An exploratory per-shell check found higher Fourier correlation with DNS on
-all eight seeds in each shell from 16 through 23. The median field error was
-higher than the CNN in shells 30–32. Across shells 22–32, median absolute
-signed-transfer bias on common states fell from 1.155 to 0.191, with an
-improvement on every seed.
-The saved step-500 snapshot for seed 10024 also separates shells 22–32
-using the coarse solver's square advection dealiasing mask. The targeted
-FNO reduced band NMSE from 2.176 to 0.940 inside the mask and from 2.308
-to 1.707 outside it. On the saved hybrid snapshot (seed 30000), the hybrid
-increased error on both sides. These are individual snapshots from
-different forcing conditions.
-The figure and checkpoints are local under `artifacts/` and the tracked run's
-output directory.
+```sh
+exp run 2026-12-12-forced-closure-cno -- timeout 1440 uv run python -m \
+  tesseract_hybrid_closure.forced_operator_cno \
+  --matched-run outputs/2026-12-11-forced-closure-fno/20261211T091613Z-f93a
+```
 
-The CNN-plus-FNO follow-up `2026-12-11-forced-closure-fno-hybrid` completed as
-`20261211T093615Z-f63a` at `7c9b744` in 12 min 40 s. The CNN was frozen and
-only the projected FNO residual was trained, using both step-0 and step-250
-windows. On forced-only seeds 30000–30007 at amplitude 2.0, all rollouts were
-finite and median 30-step MSE fell 0.45%, satisfying the guardrail. Median
-shells 22–32 field error rose 4.00%, with zero paired wins. Shared-state
-transfer showed that the hybrid removed less enstrophy than the CNN in the
-target band, where filtered DNS required more removal. See the
-[hybrid result](docs/results/forced-closure-fno-hybrid-evaluation.json).
-There are no jobs in flight. A standalone periodic CNO is a proposed
-alternative and its experiment requires user approval.
+- Median shells 22–32 NMSE was 0.925 against 1.611 for the CNN, a 42.6%
+  reduction, with all eight paired wins.
+- Median 30-step MSE was 0.0597 against 0.0721, 17.1% lower and lower on all
+  eight seeds.
+- All rollouts were finite.
+- Median late enstrophy log-distance was 1.1% higher, mixed by seed.
 
-The full suite at the first FNO run passed 188 tests with one skip and four
-deselected. Three gradient and rollout smoke tests passed. A scratch run
-confirmed bit-identical CNN forward output, input and parameter VJPs, and
-three-step rollout versus `c4e66c2`.
-After adding the targeted residual, the regression suite passed 189 tests
-with one skip and four deselected. Checkpoint hashes and per-seed medians were
-recomputed for all FNO evaluations. After adding the hybrid, the suite passed
-190 tests with one skip and four deselected. Four focused tests passed,
-including bit-identical frozen CNN output and input VJP.
+Exploratory diagnostics, outside the decision rule:
+- Late-window normalised error in shells 0–12 roughly doubled (median 0.02 to
+  0.04) and was worse on every seed. Total late-window NMSE over all shells
+  fell by about 31%.
+- On shared DNS states, the CNO damps the forced shell 4 (median rate −0.49
+  against DNS +0.03 and CNN −0.18). In shells 22–32 it removes −1.68 against
+  DNS −1.49 and CNN −0.83, a slight over-correction.
+
+The CNN arm reproduced the f93a metrics exactly on five seeds and within
+7e-7 on the other three. Results are in
+[the evaluation](docs/results/forced-closure-cno-evaluation.json) and
+[the training record](docs/results/forced-closure-cno-training.json).
+The checkpoint is local in the run's output directory.
+
+Earlier on 2026-12-11, three FNO variants all failed their gates. These
+were a full-band FNO, a targeted high-shell FNO, and a CNN plus FNO residual.
+Their verdicts are in `exp ls`. Each comparison script also imports the shared
+`evaluate_pair`, which now takes a `candidate` name (default `fno`).
+
+There are no jobs in flight. The suite passed 192 tests with one skip at
+`beeeff2`, and pre-commit verify including both smokes passed.
+
+## Open decisions and next step
+
+- These seeds were already used to evaluate the full-band FNO, so the pass
+  needs confirming on unused data. The proposed confirmation evaluates the
+  frozen CNO and CNN checkpoints only, with no retraining. It would use unused
+  forced seeds at a fresh forcing amplitude and a longer horizon, to test
+  whether forced-mode damping causes drift. This is not yet registered and
+  needs approval.
+- The user wants to scale the project into a practical research engineering
+  product. The leading proposal is a config-driven closure evaluation
+  pipeline. It would have cached DNS references, parallel seeds and Tesseract
+  as an optional model adapter, with the core kept free of Tesseract imports.
+  This is not started.
