@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-12-forced-closure-cno-confirm",
   "title": "forced closure cno confirm",
-  "status": "registered",
+  "status": "complete",
   "created": "2026-12-12T11:39:45+00:00",
   "question": "Does the CNO gain over the matched CNN replicate on unused forced seeds at a new forcing amplitude, and does the CNO stay statistically faithful at large scales over a 1500-step horizon?",
   "hypothesis": "The shells 22-32 and 30-step gains replicate; forced-mode damping seen on shared states does not cause long-horizon spectral drift worse than the CNN.",
@@ -12,5 +12,9 @@
   "linear": [],
   "parent": "2026-12-12-forced-closure-cno",
   "tags": [],
-  "verdict": null
+  "verdict": {
+    "status": "complete",
+    "text": "Passed both registered parts (run 20261212T114049Z-4a4c, 15.8 min, evaluation only). Forcing amplitude 1.5, unused seeds 31000-31007, 1500 steps, all 16 rollouts finite. Replication: CNO median shells 22-32 NMSE 1.0094 vs CNN 1.7833 (43.4% lower, 8/8 wins, per-seed 42-45%); median 30-step MSE 0.05545 vs 0.06608 (16.1% lower, 8/8). Long horizon (steps 1001-1500): median enstrophy log-distance 0.6052 vs 0.6005 (0.8% higher, 5/8 seeds better); median forced-shell log error 0.0264 vs 0.0560 (7/8 better). Diagnostics outside the rule: median large-shell (0-12) field NMSE 0.170 vs 0.138 and all-shell NMSE 0.188 vs 0.160, CNO better on only 3/8 with wide spread (-39% to +167%). Shared-state transfer medians: shell 4 CNO -0.53 vs DNS +0.04 and CNN -0.26; shells 22-32 CNO -1.68 vs DNS -1.76 and CNN -0.80. The CNO gain on small scales and short horizon is confirmed. Its long-horizon spectra match the CNN, but its large-scale trajectories diverge from DNS more on most seeds.",
+    "date": "2026-12-12T11:56:55+00:00"
+  }
 }

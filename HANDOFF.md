@@ -43,14 +43,39 @@ Their verdicts are in `exp ls`. Each comparison script also imports the shared
 There are no jobs in flight. The suite passed 192 tests with one skip at
 `beeeff2`, and pre-commit verify including both smokes passed.
 
+## Confirmation
+
+The CNO gain was confirmed. Experiment `2026-12-12-forced-closure-cno-confirm`,
+run `20261212T114049Z-4a4c` at `3c1c6f3` (clean tree, 15.8 min), re-evaluated
+the frozen CNO and CNN without retraining. It used forcing amplitude 1.5 and
+the new forced-only test seeds 31000–31007 over 1,500 steps. The range is
+`FORCED_TEST_SEEDS`, 31000–31031, which is disjoint from every locked split.
+Seeds 31008–31031 are still unused. Command:
+
+```sh
+exp run 2026-12-12-forced-closure-cno-confirm -- timeout 1440 uv run python -m \
+  tesseract_hybrid_closure.forced_operator_confirm \
+  --cno-run outputs/2026-12-12-forced-closure-cno/20261212T094450Z-88e5 \
+  --matched-run outputs/2026-12-11-forced-closure-fno/20261211T091613Z-f93a
+```
+
+- Shells 22–32 NMSE was 43.4% lower with all eight paired wins, and 30-step
+  MSE was 16.1% lower on all eight seeds.
+- Over steps 1001–1500, the enstrophy spectrum distance was within 1% of the
+  CNN's. The forced-shell enstrophy error was about half the CNN's.
+- Diagnostics outside the rule show large-scale field error 23% higher at
+  the median, with the CNO better on only three of eight seeds. Its spectra
+  stay faithful, but its large-scale trajectories diverge from DNS sooner.
+
+See [the confirmation results](docs/results/forced-closure-cno-confirm-evaluation.json).
+The horizon was cut from the discussed 2,000 to 1,500 steps after a timing
+check on a training seed showed about 140 s per seed at 2,000 steps.
+
 ## Open decisions and next step
 
-- These seeds were already used to evaluate the full-band FNO, so the pass
-  needs confirming on unused data. The proposed confirmation evaluates the
-  frozen CNO and CNN checkpoints only, with no retraining. It would use unused
-  forced seeds at a fresh forcing amplitude and a longer horizon, to test
-  whether forced-mode damping causes drift. This is not yet registered and
-  needs approval.
+- The CNO is the current best closure for the forced flow. Its remaining
+  weakness is shared-state damping of the forced shell 4, which is about
+  twice the CNN's, and weaker large-scale trajectory accuracy.
 - The user wants to scale the project into a practical research engineering
   product. The leading proposal is a config-driven closure evaluation
   pipeline. It would have cached DNS references, parallel seeds and Tesseract
