@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "run_id": "20261220T110715Z-b533",
+  "experiment": "2026-12-20-forced-generalisation",
+  "status": "succeeded",
+  "backend": {
+    "kind": "local",
+    "job_id": null
+  },
+  "command": [
+    "timeout",
+    "-k",
+    "10",
+    "900",
+    "uv",
+    "run",
+    "--locked",
+    "--no-sync",
+    "python",
+    "-m",
+    "tesseract_hybrid_closure.generalisation",
+    "--case",
+    "replay",
+    "--cnn",
+    "../tesseract-hybrid-closure-agent/outputs/2026-12-11-forced-closure-fno/20261211T091613Z-f93a/cnn.npz",
+    "--cno",
+    "../tesseract-hybrid-closure-agent/outputs/2026-12-12-forced-closure-cno/20261212T094450Z-88e5/cno.npz",
+    "--config",
+    "configs/forced-generalisation.json",
+    "--cache",
+    "artifacts/forced-validation-dns"
+  ],
+  "cwd": ".",
+  "started": "2026-12-20T11:07:15+00:00",
+  "ended": "2026-12-20T11:11:58+00:00",
+  "duration_s": 283.281,
+  "exit_code": 0,
+  "git": {
+    "commit": "b42de9f32d6f43f6b4a63d8c2d7c7c63f062b2eb",
+    "branch": null,
+    "dirty": false,
+    "diff_sha256": null,
+    "untracked": []
+  },
+  "config": {
+    "path": "configs/forced-generalisation.json",
+    "sha256": "f8467fcdaaf56799a2ccdac4e81046986847ebf52eb16d75612dad8efd442867",
+    "copy": "experiments/2026-12-20-forced-generalisation/runs/20261220T110715Z-b533/config.json"
+  },
+  "seeds": [
+    10016,
+    10017,
+    10018,
+    10019,
+    10020,
+    10021,
+    10022,
+    10023
+  ],
+  "data": [
+    {
+      "path": "../tesseract-hybrid-closure-agent/outputs/2026-12-11-forced-closure-fno/20261211T091613Z-f93a/cnn.npz",
+      "version": null,
+      "exists": true,
+      "size_bytes": 3292184,
+      "sha256": "1bed3e65480e67e9d22b076e2ada4cc7bfa9c0d76c0e2eba07fe38509b828f46"
+    },
+    {
+      "path": "../tesseract-hybrid-closure-agent/outputs/2026-12-12-forced-closure-cno/20261212T094450Z-88e5/cno.npz",
+      "version": null,
+      "exists": true,
+      "size_bytes": 3379928,
+      "sha256": "1a171f7405e65417fb485c52151952bb7eeb0c7cbd6a23e5ff694f1464c94738"
+    }
+  ],
+  "env": {
+    "host": "Mac",
+    "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+    "exp_python": "3.13.11",
+    "uv_lock_sha256": "3d05fde90a074bfeb80f4be95ca81e634d48ad007c754a20dce77e8e3fd44812",
+    "gpus": [],
+    "slurm_job_id": null
+  },
+  "output_dir": "outputs/2026-12-20-forced-generalisation/20261220T110715Z-b533",
+  "metrics": {
+    "replay_seed_count": 8,
+    "replay_cnn_finite_count": 8,
+    "replay_cnn_median_final_large_nmse": 0.02012021917719819,
+    "replay_cnn_median_final_total_nmse": 0.41798792215924185,
+    "replay_cnn_median_high_shell_nmse": 1.6111517293489779,
+    "replay_cnn_median_late_enstrophy_log_distance": 0.4459410411717206,
+    "replay_cnn_median_mse_30": 0.0720742717385292,
+    "replay_cnn_median_prefix_large_nmse": 0.01731053537906966,
+    "replay_cnn_median_prefix_total_nmse": 0.26602708796471763,
+    "replay_cno_finite_count": 8,
+    "replay_cno_median_final_large_nmse": 0.03889622938938092,
+    "replay_cno_median_final_total_nmse": 0.28988133846911485,
+    "replay_cno_median_high_shell_nmse": 0.9249760851911621,
+    "replay_cno_median_late_enstrophy_log_distance": 0.4507263389185888,
+    "replay_cno_median_mse_30": 0.059743914753198624,
+    "replay_cno_median_prefix_large_nmse": 0.03413551206878028,
+    "replay_cno_median_prefix_total_nmse": 0.18537266533100857,
+    "replay_no_closure_finite_count": 8,
+    "replay_no_closure_median_final_large_nmse": 0.019113100991849527,
+    "replay_no_closure_median_final_total_nmse": 0.5284514429060161,
+    "replay_no_closure_median_high_shell_nmse": 2.2849859920506344,
+    "replay_no_closure_median_late_enstrophy_log_distance": 0.3013324696688624,
+    "replay_no_closure_median_mse_30": 0.09072953835129738,
+    "replay_no_closure_median_prefix_large_nmse": 0.01644758163030729,
+    "replay_no_closure_median_prefix_total_nmse": 0.3908223025357299,
+    "replay_dynamic_finite_count": 8,
+    "replay_dynamic_median_final_large_nmse": 0.018648373966005237,
+    "replay_dynamic_median_final_total_nmse": 0.37389093378810545,
+    "replay_dynamic_median_high_shell_nmse": 1.4950950663392222,
+    "replay_dynamic_median_late_enstrophy_log_distance": 0.23573650944038801,
+    "replay_dynamic_median_mse_30": 0.09099331870675087,
+    "replay_dynamic_median_prefix_large_nmse": 0.016162786571693646,
+    "replay_dynamic_median_prefix_total_nmse": 0.29958675605560603
+  },
+  "note": null
+}

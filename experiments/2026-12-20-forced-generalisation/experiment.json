@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-20-forced-generalisation",
   "title": "forced generalisation",
-  "status": "registered",
+  "status": "running",
   "created": "2026-12-20T11:02:45+00:00",
   "question": "Where do the frozen forced-flow CNN and CNO retain field and spectral accuracy relative to each other, the bare solver and dynamic Smagorinsky?",
   "hypothesis": "The CNO high-shell advantage over the CNN may persist near training conditions while large-scale or long-horizon field accuracy deteriorates. The useful range may differ by diagnostic.",
