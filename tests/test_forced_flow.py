@@ -42,6 +42,40 @@ def test_forced_stepper_matches_analytical_mode(
     np.testing.assert_allclose(result, expected, rtol=1e-4, atol=1e-5)
 
 
+def test_substepped_dns_reference_matches_physical_time_and_isolates_cache(tmp_path):
+    from dataclasses import replace
+
+    from tesseract_hybrid_closure.forced_cache import cached_references
+    from tesseract_hybrid_closure.forced_flow import forced_reference_generator
+
+    forcing = KolmogorovForcing()
+    dns_full = DNSConfig(dt=0.002, vorticity_amplitude=20)
+    dns_half = replace(dns_full, dt=0.001)
+    steps = 10
+    full = forced_reference_generator(dns_full, forcing, steps, split="validation")(
+        10016
+    )
+    sub = forced_reference_generator(
+        dns_half, forcing, steps, split="validation", substeps=2
+    )(10016)
+    np.testing.assert_array_equal(sub.initial_coarse, full.initial_coarse)
+    assert sub.targets.shape == full.targets.shape
+    assert sub.targets.dtype == jnp.float32
+    assert np.isfinite(np.asarray(sub.targets)).all()
+    # Both advance to the same physical times t = k * 0.002 over 10 coarse steps.
+    np.testing.assert_allclose(
+        np.asarray(sub.targets), np.asarray(full.targets), rtol=1e-4, atol=1e-3
+    )
+
+    _, info_full = cached_references(tmp_path, dns_full, forcing, steps, substeps=1)(
+        10016
+    )
+    _, info_sub = cached_references(tmp_path, dns_half, forcing, steps, substeps=2)(
+        10016
+    )
+    assert info_full["key"] != info_sub["key"]
+
+
 def test_high_shell_loss_matches_reference_bins_and_has_finite_zero_gradient() -> None:
     fields = jax.random.normal(jax.random.key(0), (3, 1, 64, 64), dtype=jnp.float32)
     masks = shell_masks(64)
@@ -138,6 +172,19 @@ def test_validation_scores_keep_time_windows_and_shells_disjoint():
     assert result["prefix_total_nmse"] == pytest.approx(1.0)
     assert result["final_total_nmse"] == pytest.approx(2.0)
     assert result["final_large_nmse"] == pytest.approx(4.0)
+
+    # In a longer run the last 500 states can have different error and phase
+    # from the fixed 500-step prefix. Double only the forced mode's amplitude.
+    extended = np.broadcast_to(low + high, (1000, 1, 64, 64))
+    changed = extended.copy()
+    changed[500:] = 2 * low - high
+    long = score(changed, extended, 4)
+    assert long["prefix_total_nmse"] == 0
+    assert long["final_forced_shell_log_error"] == pytest.approx(np.log(4))
+    assert long["final_high_nmse"] == pytest.approx(4.0)
+    assert long["final_large_nmse"] == pytest.approx(1.0)
+    assert long["final_total_nmse"] == pytest.approx(2.5)
+
     prediction[397, 0, 0, 0] = np.nan
     assert score(prediction, target, 4) == {
         "finite": False,

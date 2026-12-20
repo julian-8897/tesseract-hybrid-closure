@@ -56,15 +56,19 @@ def cached_references(
     steps: int,
     *,
     read_only: bool = False,
+    substeps: int = 1,
 ) -> Callable[[int], tuple[ReferenceTrajectory, dict]]:
     """Reuse one compiled generator per condition and never replace cache entries."""
     if not read_only:
         root.mkdir(parents=True, exist_ok=True)
-    generate = forced_reference_generator(dns, forcing, steps, split="validation")
+    generate = forced_reference_generator(
+        dns, forcing, steps, split="validation", substeps=substeps
+    )
     common = {
         "schema": 1,
         "split": "validation",
         "dns": asdict(dns),
+        "dns_substeps": substeps,
         "forcing": asdict(forcing),
         "steps": steps,
         "coarse_size": COARSE_NUM_POINTS,

@@ -75,18 +75,27 @@ class ForcedVorticityStepper:
 
 
 def forced_reference_generator(
-    config: DNSConfig, forcing: KolmogorovForcing, num_steps: int, *, split: str
+    config: DNSConfig,
+    forcing: KolmogorovForcing,
+    num_steps: int,
+    *,
+    split: str,
+    substeps: int = 1,
 ) -> Callable[[int], ReferenceTrajectory]:
     """Compile one scan for all independent trajectories in a split."""
     if num_steps <= 0:
         raise ValueError("num_steps must be positive")
+    if type(substeps) is not int or substeps < 1:
+        raise ValueError("substeps must be a positive integer")
     allowed_seeds = FORCED_SPLITS.get(split) or seed_range_for_split(split)
     stepper = ForcedVorticityStepper(config, forcing)
 
     @jax.jit
     def rollout(initial: jax.Array) -> jax.Array:
         def step(state: jax.Array, _: None) -> tuple[jax.Array, jax.Array]:
-            next_state = stepper(state)
+            next_state = state
+            for _ in range(substeps):
+                next_state = stepper(next_state)
             return next_state, sharp_spectral_filter(next_state)
 
         _, targets = jax.lax.scan(step, initial, None, length=num_steps)

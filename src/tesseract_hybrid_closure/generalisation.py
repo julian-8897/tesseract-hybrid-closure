@@ -2,8 +2,11 @@
 
 import argparse
 import json
+import multiprocessing
 import os
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass, replace
+from functools import partial
 from pathlib import Path
 from time import perf_counter
 
@@ -33,17 +36,24 @@ class Case:
     mode: int = 4
     diffusivity: float = SOLVER_CONFIG.diffusivity
     steps: int = PILOT_STEPS
+    dns_substeps: int = 1
 
     def __post_init__(self):
         if type(self.steps) is not int or self.steps < PILOT_STEPS:
             raise ValueError("each case needs at least 500 steps")
+        if type(self.dns_substeps) is not int or self.dns_substeps < 1:
+            raise ValueError("dns_substeps must be a positive integer")
         if any(type(x) not in (float, int) for x in (self.amplitude, self.diffusivity)):
             raise ValueError("amplitude and diffusivity must be numbers")
         if type(self.mode) is not int:
             raise ValueError("mode must be an integer")
         # Apply the solver's own bounds before starting any simulation.
         KolmogorovForcing(amplitude=self.amplitude, mode=self.mode)
-        replace(DNS_CONFIG, diffusivity=self.diffusivity)
+        replace(
+            DNS_CONFIG,
+            diffusivity=self.diffusivity,
+            dt=DNS_CONFIG.dt / self.dns_substeps,
+        )
 
 
 def read_plan(path: Path) -> tuple[dict, dict[str, Case]]:
@@ -117,16 +127,14 @@ def transfer_rates(stepper, reference, params, closures):
     return {"steps": result["steps"], "rates": rates}
 
 
-def run_case(
-    case_name: str, case: Case, plan: dict, models, cache_dir: Path, output: Path
-) -> dict:
-    seeds = plan["seeds"]
-    forcing = KolmogorovForcing(amplitude=case.amplitude, mode=case.mode)
-    solver = replace(SOLVER_CONFIG, diffusivity=case.diffusivity)
-    dns = replace(DNS_CONFIG, diffusivity=case.diffusivity)
-    params, closures = models
+def evaluate_seeds(
+    seeds, *, case_name, case, forcing, solver, dns, checkpoints, cache_dir, progress
+) -> list[dict]:
+    params, closures = load_models(*checkpoints)
     stepper = ForcedVorticityStepper(solver, forcing)
-    generate = cached_references(cache_dir, dns, forcing, case.steps)
+    generate = cached_references(
+        cache_dir, dns, forcing, case.steps, substeps=case.dns_substeps
+    )
     rollouts = make_rollouts(stepper, closures, case.steps)
     corrections = {
         **closures,
@@ -134,8 +142,6 @@ def run_case(
             x, domain_extent=solver.domain_extent
         ),
     }
-    progress = output / "seeds"
-    progress.mkdir(parents=True)
     rows = []
     for seed in seeds:
         started = perf_counter()
@@ -159,6 +165,43 @@ def run_case(
             flush=True,
         )
 
+    return rows
+
+
+def run_case(
+    case_name: str, case: Case, plan: dict, args: argparse.Namespace, output: Path
+) -> dict:
+    seeds = plan["seeds"]
+    forcing = KolmogorovForcing(amplitude=case.amplitude, mode=case.mode)
+    solver = replace(SOLVER_CONFIG, diffusivity=case.diffusivity)
+    dns = replace(
+        DNS_CONFIG,
+        diffusivity=case.diffusivity,
+        dt=DNS_CONFIG.dt / case.dns_substeps,
+    )
+    progress = output / "seeds"
+    progress.mkdir(parents=True)
+    evaluate = partial(
+        evaluate_seeds,
+        case_name=case_name,
+        case=case,
+        forcing=forcing,
+        solver=solver,
+        dns=dns,
+        checkpoints=(args.cnn, args.cno, plan["checkpoints_sha256"]),
+        cache_dir=args.cache,
+        progress=progress,
+    )
+    if args.workers == 1:
+        rows = evaluate(seeds)
+    else:
+        # Spawn independent JAX runtimes. Keep all methods for a seed together.
+        batches = [seeds[i :: args.workers] for i in range(args.workers)]
+        with ProcessPoolExecutor(
+            max_workers=args.workers, mp_context=multiprocessing.get_context("spawn")
+        ) as pool:
+            rows = [row for group in pool.map(evaluate, batches) for row in group]
+        rows.sort(key=lambda row: seeds.index(row["seed"]))
     metrics, pairs = summarise(rows, seeds)
     report = {
         "case": case_name,
@@ -166,6 +209,7 @@ def run_case(
         "forcing": asdict(forcing),
         "solver": asdict(solver),
         "dns": asdict(dns),
+        "dns_substeps": case.dns_substeps,
         "steps": case.steps,
         "final_start": PILOT_WINDOW_START
         if case.steps == PILOT_STEPS
@@ -187,15 +231,19 @@ def main():
     parser.add_argument("--cnn", type=Path, required=True)
     parser.add_argument("--cno", type=Path, required=True)
     parser.add_argument("--cache", type=Path, required=True)
+    parser.add_argument(
+        "--workers", type=int, default=1, help="independent seed processes per case"
+    )
     args = parser.parse_args()
     output = Path(os.environ["EXP_OUT"])
     plan, cases = read_plan(args.config)
     if len(set(args.case)) != len(args.case) or set(args.case) - cases.keys():
         parser.error("select distinct cases from the configuration")
-    models = load_models(args.cnn, args.cno, plan["checkpoints_sha256"])
+    if not 1 <= args.workers <= len(plan["seeds"]):
+        parser.error("workers must be between one and the number of seeds")
     metrics = {}
     for name in args.case:
-        result = run_case(name, cases[name], plan, models, args.cache, output / name)
+        result = run_case(name, cases[name], plan, args, output / name)
         metrics.update({f"{name}_{k}": v for k, v in result.items()})
     write_json(output / "metrics.json", metrics)
 
