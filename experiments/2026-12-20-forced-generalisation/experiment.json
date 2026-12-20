@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-20-forced-generalisation",
   "title": "forced generalisation",
-  "status": "running",
+  "status": "complete",
   "created": "2026-12-20T11:02:45+00:00",
   "question": "Where do the frozen forced-flow CNN and CNO retain field and spectral accuracy relative to each other, the bare solver and dynamic Smagorinsky?",
   "hypothesis": "The CNO high-shell advantage over the CNN may persist near training conditions while large-scale or long-horizon field accuracy deteriorates. The useful range may differ by diagnostic.",
@@ -12,5 +12,9 @@
   "linear": [],
   "parent": "2026-12-12-forced-closure-cno-confirm",
   "tags": [],
-  "verdict": null
+  "verdict": {
+    "status": "complete",
+    "text": "Complete paired validation map across 13 500-step settings, a 5,000-step nominal run and a 512-squared spatial refinement check (~119.1 min total Mac mini wall time across runs b533, 9705, failed b2e8, c624 and b428; budget 240 min). Replay (20261220T110715Z-b533, 283s) matched archived CNN and CNO metrics on all 8 seeds with 0 max abs diff. Across 13 500-step settings (b533 + 20261220T111227Z-9705, 3401s), all 416 trajectories stayed finite: CNO had lowest median whole-field NMSE (steps 1-500) at all 13 settings (103/104 paired wins vs CNN, 104/104 vs bare and dynamic Smagorinsky) and small-scale NMSE 22-32 (104/104 vs all three), but won 0/104 on large-scale NMSE 0-12 (steps 251-500) and 0/104 vs dynamic Smagorinsky on spectrum distance. Shared-state transfer showed CNO damping the forced shell in 12/13 settings, but mode 8 added excess enstrophy (+0.3675 vs DNS +0.2440) while still losing 0/8 on large scales. Initial 5,000-step run at dt_dns=0.002 (20261220T120953Z-b2e8, 1322s) failed with nonfinite 256-squared DNS on seed 10020 (local checks confirmed blowup on seeds 10020-10023 at steps 2677-4252). Protocol amended with user approval to dns_substeps=2 (dt_dns=0.001, coarse solver unchanged at 0.002): run 20261220T140500Z-b428 (2127s, --workers 2) kept all 32 trajectories finite and matched the dt_dns=0.002 nominal 500-step prefix within 6.6e-6 whole-field NMSE. Over steps 4501-5000, both learned closures beat classical baselines 8/8 on enstrophy spectrum distance (CNN 0.4376, CNO 0.7895 vs bare 2.4284, dynamic 3.2191), and CNN beat CNO 8/8 on spectrum distance, whole-field NMSE (1.8665 vs 2.5075), large-scale NMSE (1.7960 vs 2.3223) and small-scale NMSE (2.1926 vs 3.3743); forced-shell log error was 4/8 each (bare lowest at 0.0991). Spatial refinement (20261220T124602Z-c624, 15s, seeds 10016-10017) gave 256-squared vs 512-squared final_total_nmse of 6.57e-7 (nominal) and 6.04e-5 (nu025), 3-5 orders of magnitude below model errors. Reused validation seeds and single training seeds per architecture; unused test seeds remain untouched.",
+    "date": "2026-12-20T14:46:24+00:00"
+  }
 }
