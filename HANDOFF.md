@@ -1,83 +1,44 @@
-# Last session · 2026-12-12
+# Last session · 2026-12-20
 
-The periodic convolutional neural operator (CNO) comparison passed its
-registered gate. Experiment `2026-12-12-forced-closure-cno`, run
-`20261212T094450Z-88e5` at `beeeff2` (clean tree, 16.6 min), trained a
-three-level CNO U-Net (`conv_operator.py`, 64²/32²/16², 844,913 parameters)
-on the same windows as the FNO comparison. It was evaluated against the frozen
-CNN from run `20261211T091613Z-f93a` at forcing amplitude 1.25 on seeds
-10016–10023 over 500 steps. Command:
+Completed the paired validation generalisation campaign for the frozen forced-flow CNN and CNO closures (`2026-12-20-forced-generalisation`, verdict `complete`, ~119.1 min aggregate Mac mini wall time across five runs vs 240 min approved budget). All unused forced test seeds (`31008–31031`) remain untouched.
 
-```sh
-exp run 2026-12-12-forced-closure-cno -- timeout 1440 uv run python -m \
-  tesseract_hybrid_closure.forced_operator_cno \
-  --matched-run outputs/2026-12-11-forced-closure-fno/20261211T091613Z-f93a
-```
+## What ran
 
-- Median shells 22–32 NMSE was 0.925 against 1.611 for the CNN, a 42.6%
-  reduction, with all eight paired wins.
-- Median 30-step MSE was 0.0597 against 0.0721, 17.1% lower and lower on all
-  eight seeds.
-- All rollouts were finite.
-- Median late enstrophy log-distance was 1.1% higher, mixed by seed.
+Executed on the Mac mini in `~/projects/tesseract-hybrid-closure-generalisation` against the verified frozen checkpoints (`cnn.npz` `1bed3e65480e`, `cno.npz` `1a171f7405e6`) and config `configs/forced-generalisation.json`:
 
-Exploratory diagnostics, outside the decision rule:
-- Late-window normalised error in shells 0–12 roughly doubled (median 0.02 to
-  0.04) and was worse on every seed. Total late-window NMSE over all shells
-  fell by about 31%.
-- On shared DNS states, the CNO damps the forced shell 4 (median rate −0.49
-  against DNS +0.03 and CNN −0.18). In shells 22–32 it removes −1.68 against
-  DNS −1.49 and CNN −0.83, a slight over-correction.
+- `20261220T110715Z-b533` (`b42de9f`, 283 s, serial): amplitude 1.25 replay on validation seeds `10016–10023`. Matched archived CNN and CNO metrics (`mse_30`, `high_shell_nmse`, `late_enstrophy_log_distance`, shared-state rates) with `0` max absolute difference across all eight seeds.
+- `20261220T111227Z-9705` (`012c7d1`, 3,401 s, serial): remaining 12 500-step conditions (`nominal`, `a050`, `a075`, `a150`, `a200`, `nu025`, `nu050`, `nu200`, `nu400`, `k2`, `k6`, `k8`). All 416 trajectories finite.
+- `20261220T120953Z-b2e8` (`324e96e`, 1,322 s, serial, failed): initial 5,000-step nominal run at `dt_dns = 0.002`. Seeds `10016–10019` succeeded; seed `10020` raised `FloatingPointError: nonfinite reference trajectory`. Local diagnostics confirmed 256² ETDRK2 DNS blowup on seeds `10020–10023` between steps 2,677 and 4,252 after spin-up pushed advective CFL to ~0.35–0.42.
+- `20261220T124602Z-c624` (`83bdf3d`, 15 s, serial): 512² spatial refinement check on cached 256² references (`nominal`, `nu025`, seeds `10016–10017`, 500 steps).
+- `20261220T140500Z-b428` (`4912bf9`, 2,127 s, `--workers 2`): amended 5,000-step nominal run with `dns_substeps = 2` (`dt_dns = 0.001`, coarse solver and frozen closures unchanged at `dt = 0.002`). All 32 trajectories finite.
 
-The CNN arm reproduced the f93a metrics exactly on five seeds and within
-7e-7 on the other three. Results are in
-[the evaluation](docs/results/forced-closure-cno-evaluation.json) and
-[the training record](docs/results/forced-closure-cno-training.json).
-The checkpoint is local in the run's output directory.
-
-Earlier on 2026-12-11, three FNO variants all failed their gates. These
-were a full-band FNO, a targeted high-shell FNO, and a CNN plus FNO residual.
-Their verdicts are in `exp ls`. Each comparison script also imports the shared
-`evaluate_pair`, which now takes a `candidate` name (default `fno`).
-
-There are no jobs in flight. The suite passed 192 tests with one skip at
-`beeeff2`, and pre-commit verify including both smokes passed.
-
-## Confirmation
-
-The CNO gain was confirmed. Experiment `2026-12-12-forced-closure-cno-confirm`,
-run `20261212T114049Z-4a4c` at `3c1c6f3` (clean tree, 15.8 min), re-evaluated
-the frozen CNO and CNN without retraining. It used forcing amplitude 1.5 and
-the new forced-only test seeds 31000–31007 over 1,500 steps. The range is
-`FORCED_TEST_SEEDS`, 31000–31031, which is disjoint from every locked split.
-Seeds 31008–31031 are still unused. Command:
+Export and figure commands (run locally):
 
 ```sh
-exp run 2026-12-12-forced-closure-cno-confirm -- timeout 1440 uv run python -m \
-  tesseract_hybrid_closure.forced_operator_confirm \
-  --cno-run outputs/2026-12-12-forced-closure-cno/20261212T094450Z-88e5 \
-  --matched-run outputs/2026-12-11-forced-closure-fno/20261211T091613Z-f93a
+uv run python scripts/collect_forced_generalisation.py \
+  experiments/2026-12-20-forced-generalisation/runs/20261220T110715Z-b533/run.json \
+  experiments/2026-12-20-forced-generalisation/runs/20261220T111227Z-9705/run.json \
+  experiments/2026-12-20-forced-generalisation/runs/20261220T124602Z-c624/run.json \
+  experiments/2026-12-20-forced-generalisation/runs/20261220T140500Z-b428/run.json \
+  --output docs/results/forced-generalisation
+uv run python scripts/generate_generalisation_map.py \
+  --scores docs/results/forced-generalisation/scores.csv \
+  --output docs/figures/forced-generalisation.png
 ```
 
-- Shells 22–32 NMSE was 43.4% lower with all eight paired wins, and 30-step
-  MSE was 16.1% lower on all eight seeds.
-- Over steps 1001–1500, the enstrophy spectrum distance was within 1% of the
-  CNN's. The forced-shell enstrophy error was about half the CNN's.
-- Diagnostics outside the rule show large-scale field error 23% higher at
-  the median, with the CNO better on only three of eight seeds. Its spectra
-  stay faithful, but its large-scale trajectories diverge from DNS sooner.
+## What it showed
 
-See [the confirmation results](docs/results/forced-closure-cno-confirm-evaluation.json).
-The horizon was cut from the discussed 2,000 to 1,500 steps after a timing
-check on a training seed showed about 140 s per seed at 2,000 steps.
+- **500-step sweep (13 settings × 8 seeds):** CNO had the lowest median whole-field NMSE (steps 1–500) at all 13 settings (103/104 paired wins vs CNN, 104/104 vs bare solver and dynamic Smagorinsky) and small-scale NMSE 22–32 (104/104 vs all three), yet won 0/104 on large-scale NMSE 0–12 (steps 251–500) and 0/104 vs dynamic Smagorinsky on enstrophy spectrum distance. Shared-state transfer showed CNO damping the forced shell in 12/13 settings, except mode 8 where it added excess enstrophy (`+0.3675` vs DNS `+0.2440`) while still losing 0/8 on large scales.
+- **5,000-step horizon (nominal, steps 4501–5000):** Substepping DNS matched the `dt_dns = 0.002` 500-step prefix within `6.6e-6` whole-field NMSE across all seeds and methods. At steps 4501–5000, both learned closures beat both classical baselines 8/8 on enstrophy spectrum distance (CNN `0.4376`, CNO `0.7895` vs bare `2.4284`, dynamic Smagorinsky `3.2191`), and CNN overtook CNO 8/8 on spectrum distance, whole-field NMSE (`1.8665` vs `2.5075`), large-scale NMSE (`1.7960` vs `2.3223`) and small-scale NMSE (`2.1926` vs `3.3743`). Forced-shell log error was 4/8 each (bare lowest at `0.0991`).
+- **512² spatial refinement (500 steps, seeds 10016–10017):** 256² vs 512² `final_total_nmse` was `6.57e-7` (`nominal`) and `6.04e-5` (`nu025`), 3–5 orders of magnitude below model errors.
+
+Tracked artefacts: `docs/FORCED_GENERALISATION.md`, `docs/figures/forced-generalisation.png`, `docs/results/forced-generalisation/{scores,transfer}.csv`, `scripts/collect_forced_generalisation.py`, `scripts/generate_generalisation_map.py`, and `notebooks/forced_generalisation.py`.
+
+## In flight
+
+Nothing is running locally or on the Mac mini.
 
 ## Open decisions and next step
 
-- The CNO is the current best closure for the forced flow. Its remaining
-  weakness is shared-state damping of the forced shell 4, which is about
-  twice the CNN's, and weaker large-scale trajectory accuracy.
-- The user wants to scale the project into a practical research engineering
-  product. The leading proposal is a config-driven closure evaluation
-  pipeline. It would have cached DNS references, parallel seeds and Tesseract
-  as an optional model adapter, with the core kept free of Tesseract imports.
-  This is not started.
+- **Mechanism test:** isolate the contribution of predicted low modes (e.g. high-pass filtering the frozen CNO/CNN tendencies during rollout) to determine whether low-wavenumber tendency errors explain both the 500-step large-scale deficit and the 5,000-step CNO variance growth.
+- **Branch/packaging:** decide whether to merge `research/closure-generalisation` into `main` (and link `docs/FORCED_GENERALISATION.md` more prominently from `README.md`) or run a targeted follow-up experiment before merging.
