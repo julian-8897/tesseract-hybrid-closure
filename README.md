@@ -80,7 +80,9 @@ That path is measured, not assumed: zeroing the solver VJP's `omega` cotangent c
 L_H(θ) = (1 / (H × 64²)) Σₜ₌₁ᴴ ||ω̂ₜ(θ) − ω̄ₜ^DNS||²₂.
 ```
 
-For `H > 1`, an early closure prediction affects every later solver state. The matched CNNs share architecture, initialisation, optimiser, update budget, training seeds and flow configuration; they differ in objective. Their test comparison therefore measures the benefit of trajectory-aware optimisation in this setting, not a general property of all a-priori closures.
+For `H > 1`, an early closure prediction affects every later solver state. The matched CNNs share architecture, initialisation, optimiser, update budget, training seeds and flow configuration. The a-priori fit evaluates the CNN on the current state, whereas both rollouts evaluate it after the solver step. The 15.7% difference compares the two complete training procedures. The contribution of the input mismatch has not been isolated.
+
+The [forced-flow benchmark](docs/FORCED_GENERALISATION.md) uses a separate pair of rollout-trained CNN and CNO checkpoints. Both see the post-solver state during training and evaluation.
 
 ## Locked evaluation
 
