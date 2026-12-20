@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "run_id": "20261220T120953Z-b2e8",
+  "experiment": "2026-12-20-forced-generalisation",
+  "status": "failed",
+  "backend": {
+    "kind": "local",
+    "job_id": null
+  },
+  "command": [
+    "timeout",
+    "-k",
+    "10",
+    "6600",
+    "uv",
+    "run",
+    "--locked",
+    "--no-sync",
+    "python",
+    "-m",
+    "tesseract_hybrid_closure.generalisation",
+    "--case",
+    "long",
+    "--cnn",
+    "../tesseract-hybrid-closure-agent/outputs/2026-12-11-forced-closure-fno/20261211T091613Z-f93a/cnn.npz",
+    "--cno",
+    "../tesseract-hybrid-closure-agent/outputs/2026-12-12-forced-closure-cno/20261212T094450Z-88e5/cno.npz",
+    "--config",
+    "configs/forced-generalisation.json",
+    "--cache",
+    "artifacts/forced-validation-dns"
+  ],
+  "cwd": ".",
+  "started": "2026-12-20T12:09:53+00:00",
+  "ended": "2026-12-20T12:31:54+00:00",
+  "duration_s": 1321.602,
+  "exit_code": 1,
+  "git": {
+    "commit": "324e96e74275043f6389869c8da2a0b93c8df9ec",
+    "branch": null,
+    "dirty": false,
+    "diff_sha256": null,
+    "untracked": []
+  },
+  "config": {
+    "path": "configs/forced-generalisation.json",
+    "sha256": "f8467fcdaaf56799a2ccdac4e81046986847ebf52eb16d75612dad8efd442867",
+    "copy": "experiments/2026-12-20-forced-generalisation/runs/20261220T120953Z-b2e8/config.json"
+  },
+  "seeds": [
+    10016,
+    10017,
+    10018,
+    10019,
+    10020,
+    10021,
+    10022,
+    10023
+  ],
+  "data": [
+    {
+      "path": "../tesseract-hybrid-closure-agent/outputs/2026-12-11-forced-closure-fno/20261211T091613Z-f93a/cnn.npz",
+      "version": null,
+      "exists": true,
+      "size_bytes": 3292184,
+      "sha256": "1bed3e65480e67e9d22b076e2ada4cc7bfa9c0d76c0e2eba07fe38509b828f46"
+    },
+    {
+      "path": "../tesseract-hybrid-closure-agent/outputs/2026-12-12-forced-closure-cno/20261212T094450Z-88e5/cno.npz",
+      "version": null,
+      "exists": true,
+      "size_bytes": 3379928,
+      "sha256": "1a171f7405e65417fb485c52151952bb7eeb0c7cbd6a23e5ff694f1464c94738"
+    }
+  ],
+  "env": {
+    "host": "Mac",
+    "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+    "exp_python": "3.13.11",
+    "uv_lock_sha256": "3d05fde90a074bfeb80f4be95ca81e634d48ad007c754a20dce77e8e3fd44812",
+    "gpus": [],
+    "slurm_job_id": null
+  },
+  "output_dir": "outputs/2026-12-20-forced-generalisation/20261220T120953Z-b2e8",
+  "metrics": null,
+  "note": null
+}
