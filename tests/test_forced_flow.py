@@ -99,8 +99,11 @@ def test_validation_cache_matches_direct_dns_and_rejects_stale_data(
 
     monkeypatch.setattr(forced_cache, "forced_reference_generator", capture)
     generate = cached_references(tmp_path, dns, forcing, 2)
+    read = cached_references(tmp_path, dns, forcing, 2, read_only=True)
+    with pytest.raises(FileNotFoundError):
+        read(10016)
     first, miss = generate(10016)
-    second, hit = generate(10016)
+    second, hit = read(10016)
     (direct,) = generated
     assert not miss["hit"] and hit["hit"]
     for reference in (first, second):
@@ -162,3 +165,28 @@ def test_validation_pairs_include_ties_and_never_select_finite_survivors():
     assert pairs == {"cnn_vs_cno": {"mse_30": {"wins": 0, "losses": 1, "ties": 1}}}
     with pytest.raises(ValueError, match="each configured seed"):
         summarise(rows[:1], [10016, 10017])
+
+
+def test_refinement_preserves_initial_shear_and_analytical_decay():
+    from tesseract_hybrid_closure.forced_refinement import refined_rollout
+
+    dns = DNSConfig(dt=0.002, diffusivity=0.00025)
+    forcing = KolmogorovForcing()
+    steps = 10
+    k = forcing.mode
+    y = np.arange(dns.num_points) * dns.domain_extent / dns.num_points
+    initial = np.broadcast_to(2 * np.cos(k * y), (1, dns.num_points, dns.num_points))
+    start, states = refined_rollout(dns, forcing, steps)(
+        jnp.asarray(initial, dtype=jnp.float32)
+    )
+    decay = forcing.drag + dns.diffusivity * k**2
+    t = steps * dns.dt
+    amplitude = (
+        2 * np.exp(-decay * t) + k * forcing.amplitude * np.expm1(-decay * t) / decay
+    )
+    coarse = initial[..., ::4, ::4]
+    assert states.shape == (steps, 1, 64, 64)
+    assert states.dtype == jnp.float32
+    assert np.isfinite(states).all()
+    np.testing.assert_allclose(start, coarse, rtol=1e-4, atol=1e-5)
+    np.testing.assert_allclose(states[-1], coarse * amplitude / 2, rtol=1e-4, atol=1e-5)

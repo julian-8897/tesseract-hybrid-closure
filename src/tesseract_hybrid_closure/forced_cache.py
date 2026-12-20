@@ -50,10 +50,16 @@ def _validate(initial: np.ndarray, targets: np.ndarray, steps: int) -> None:
 
 
 def cached_references(
-    root: Path, dns: DNSConfig, forcing: KolmogorovForcing, steps: int
+    root: Path,
+    dns: DNSConfig,
+    forcing: KolmogorovForcing,
+    steps: int,
+    *,
+    read_only: bool = False,
 ) -> Callable[[int], tuple[ReferenceTrajectory, dict]]:
     """Reuse one compiled generator per condition and never replace cache entries."""
-    root.mkdir(parents=True, exist_ok=True)
+    if not read_only:
+        root.mkdir(parents=True, exist_ok=True)
     generate = forced_reference_generator(dns, forcing, steps, split="validation")
     common = {
         "schema": 1,
@@ -72,6 +78,8 @@ def cached_references(
         key = sha256(recipe.encode()).hexdigest()
         path = root / f"{key}.npz"
         hit = path.exists()
+        if read_only and not hit:
+            raise FileNotFoundError(f"missing cached reference for seed {seed}: {path}")
         if not hit:
             reference = generate(seed)
             initial = np.asarray(reference.initial_coarse)
