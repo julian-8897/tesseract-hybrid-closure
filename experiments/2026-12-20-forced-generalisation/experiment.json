@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "2026-12-20-forced-generalisation",
+  "title": "forced generalisation",
+  "status": "registered",
+  "created": "2026-12-20T11:02:45+00:00",
+  "question": "Where do the frozen forced-flow CNN and CNO retain field and spectral accuracy relative to each other, the bare solver and dynamic Smagorinsky?",
+  "hypothesis": "The CNO high-shell advantage over the CNN may persist near training conditions while large-scale or long-horizon field accuracy deteriorates. The useful range may differ by diagnostic.",
+  "protocol": "Exploratory paired validation. Frozen CNN 20261211T091613Z-f93a and CNO 20261212T094450Z-88e5, SHA-256 verified. No updates. Same validation seeds 10016\u201310023 for all methods and conditions. Reproduce the amplitude 1.25 case first and count it once. Then nominal amplitude 1, mode 4, drag 0.1, viscosity 0.001; vary one factor at a time: amplitude 0.5, 0.75, 1.25, 1.5, 2; viscosity \u00d70.25, 0.5, 2, 4; mode 2, 6, 8. 500 steps from initial condition. Extend nominal to 5000 steps. ETDRK2 dt 0.002, peak initial vorticity 20, 256\u00b2 to 64\u00b2 as before. Check filtered 256\u00b2 vs 512\u00b2 on seeds 10016, 10017 for nominal and lowest viscosity over 500 steps, same initial Fourier field and dt. No test access. Metrics: finite trajectories, 30-step MSE, existing high-shell (22\u201332) NMSE, enstrophy spectral distance and shared-state correction rates (251\u2013500, every tenth step for transfer); total and large-scale (0\u201312) NMSE over 1\u2013500 and final windows 251\u2013500 or 4501\u20135000. For long trajectories also report final-window spectrum, high-shell and forced-shell error. Normalise by corresponding filtered reference power. Pair within seed. Spectral distances use shells 1\u201332. Compare the two DNS grids using 512\u00b2 as reference.",
+  "decision_rule": "Descriptive map, no selection or tuning. Report absolute replay differences against archived CNN/CNO results before continuing. Report per-condition medians and strictly lower paired error counts including ties separately, report any nonfinite trajectory with first failed step and withhold affected aggregates rather than dropping seeds. Compare reference discrepancies to model errors and flag interpretation limits; no new significance or deployment thresholds. Reused validation seeds are not independent confirmation.",
+  "budget": "Up to 14400 aggregate elapsed seconds of Mac mini research execution, serial including retries and replay. No cluster, paid services, retraining or new test access.",
+  "linear": [],
+  "parent": "2026-12-12-forced-closure-cno-confirm",
+  "tags": [],
+  "verdict": null
+}

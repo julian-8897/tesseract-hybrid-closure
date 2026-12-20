@@ -73,3 +73,92 @@ def test_forced_only_seed_ranges_are_disjoint_from_locked_splits() -> None:
     )
     with pytest.raises(ValueError, match="outside"):
         generate(30000)
+
+
+def test_validation_cache_matches_direct_dns_and_rejects_stale_data(
+    tmp_path, monkeypatch
+):
+    from tesseract_hybrid_closure import forced_cache
+    from tesseract_hybrid_closure.forced_cache import cached_references
+    from tesseract_hybrid_closure.forced_flow import forced_reference_generator
+
+    dns = DNSConfig(dt=0.002, vorticity_amplitude=20)
+    forcing = KolmogorovForcing()
+    # Independent float32 FFT executions can differ. Capture the actual DNS
+    # result before serialisation so both paths must preserve every bit.
+    generated = []
+
+    def capture(*args, **kwargs):
+        run = forced_reference_generator(*args, **kwargs)
+
+        def generate(seed):
+            generated.append(run(seed))
+            return generated[-1]
+
+        return generate
+
+    monkeypatch.setattr(forced_cache, "forced_reference_generator", capture)
+    generate = cached_references(tmp_path, dns, forcing, 2)
+    first, miss = generate(10016)
+    second, hit = generate(10016)
+    (direct,) = generated
+    assert not miss["hit"] and hit["hit"]
+    for reference in (first, second):
+        np.testing.assert_array_equal(reference.initial_coarse, direct.initial_coarse)
+        np.testing.assert_array_equal(reference.targets, direct.targets)
+    with pytest.raises(ValueError, match="validation"):
+        generate(9999)
+    _, other = cached_references(tmp_path, dns, KolmogorovForcing(amplitude=2.0), 2)(
+        10016
+    )
+    assert other["key"] != hit["key"]
+    path = tmp_path / f"{hit['key']}.npz"
+    with np.load(path, allow_pickle=False) as data:
+        payload = dict(data)
+    payload["targets"][0, 0, 0, 0] += 1
+    np.savez(path, **payload)
+    with pytest.raises(ValueError, match="integrity"):
+        generate(10016)
+
+
+def test_validation_scores_keep_time_windows_and_shells_disjoint():
+    from tesseract_hybrid_closure.forced_metrics import score
+
+    x = 2 * np.pi * np.arange(64) / 64
+    low, high = np.cos(4 * x), np.cos(24 * x)
+    target = np.broadcast_to(low + high, (500, 1, 64, 64))
+    prediction = target.copy()
+    prediction[250:] = high - low
+    result = score(prediction, target, 4)
+    assert result["mse_30"] == 0
+    assert result["high_shell_nmse"] == pytest.approx(0, abs=1e-12)
+    assert result["prefix_total_nmse"] == pytest.approx(1.0)
+    assert result["final_total_nmse"] == pytest.approx(2.0)
+    assert result["final_large_nmse"] == pytest.approx(4.0)
+    prediction[397, 0, 0, 0] = np.nan
+    assert score(prediction, target, 4) == {
+        "finite": False,
+        "first_nonfinite_step": 398,
+    }
+
+
+def test_validation_pairs_include_ties_and_never_select_finite_survivors():
+    from tesseract_hybrid_closure.forced_metrics import summarise
+
+    def valid(value):
+        return {"finite": True, "mse_30": value}
+
+    rows = [
+        {"seed": 10016, "methods": {"cnn": valid(1), "cno": valid(1), "bad": valid(0)}},
+        {
+            "seed": 10017,
+            "methods": {"cnn": valid(3), "cno": valid(2), "bad": {"finite": False}},
+        },
+    ]
+    metrics, pairs = summarise(rows, [10016, 10017])
+    assert metrics["bad_finite_count"] == 1
+    assert "bad_median_mse_30" not in metrics
+    assert metrics["cnn_median_mse_30"] == 2
+    assert pairs == {"cnn_vs_cno": {"mse_30": {"wins": 0, "losses": 1, "ties": 1}}}
+    with pytest.raises(ValueError, match="each configured seed"):
+        summarise(rows[:1], [10016, 10017])
