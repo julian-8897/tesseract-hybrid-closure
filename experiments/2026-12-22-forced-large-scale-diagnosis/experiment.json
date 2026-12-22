@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-22-forced-large-scale-diagnosis",
   "title": "forced large scale diagnosis",
-  "status": "registered",
+  "status": "running",
   "created": "2026-12-22T18:53:59+00:00",
   "question": "Why does the frozen forced-flow CNO lose on large scales (shells 0-12) at 500 steps and build excess variance by 5,000 steps, and does spectral high-pass projection of the closure tendency remove these failure modes?",
   "hypothesis": "Direct erroneous low-wavenumber closure tendencies (shells 0-12, including mean vorticity k=0) drive the CNO's 500-step large-scale deficit and contribute to 5,000-step variance growth; zeroing closure output below a cutoff k_cut separates direct low-mode errors from nonlinear backscatter.",
