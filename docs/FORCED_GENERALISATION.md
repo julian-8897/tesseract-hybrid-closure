@@ -34,7 +34,7 @@ To separate one-step correction from accumulated trajectory drift, feed each met
 | 6 | +0.0953 | −0.2947 | −0.1598 | −0.4798 |
 | 8 | +0.2440 | −0.7754 | −0.0424 | +0.3675 |
 
-The CNO damps the forced shell in 12 of 13 settings where the median DNS correction is positive. Mode 8 is an important exception. There the CNO adds more enstrophy than required, yet still loses all eight large-scale comparisons. Forced-shell damping alone cannot explain the common error pattern. A useful next test would isolate the contribution of the predicted low modes to rollout error while keeping both checkpoints frozen.
+The CNO damps the forced shell in 12 of 13 settings where the median DNS correction is positive. Mode 8 is an important exception. There the CNO adds more enstrophy than required, yet still loses all eight large-scale comparisons. Forced-shell damping alone cannot explain the common error pattern. A [follow-up causal diagnosis](FORCED_FAILURE_DIAGNOSIS.md) isolates the low-mode contribution using frozen high-pass tendency projections and 5,000-step physical-fidelity budgets.
 
 ## Long-horizon behaviour at 5,000 steps
 
