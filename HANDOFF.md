@@ -34,5 +34,5 @@ Nothing is running locally or on the Mac mini.
 
 ## Open decisions and next step
 
-- **Retraining on stationary windows with conservation/spectral constraints:** train a high-pass / zero-mean CNO on both transient and stationary forced windows (or test `cno_hp12` on the remaining 10 generalisation settings / P1 shifts) before opening the sealed forced test seeds (`31008–31031`).
-- **Consolidating into `main`:** merge `research/closure-generalisation` into `main` and update `README.md` with the forced-flow generalisation and causal failure-diagnosis story for CV / portfolio visibility.
+- `research/closure-generalisation` has been merged into `main` with an updated `README.md` covering both the decaying-flow Tesseract benchmark and the forced-flow generalisation and causal failure-diagnosis studies.
+- **Next scientific step:** train a conservation-enforced (`k = 0` zero-mean + spectral/high-pass) CNO on both transient and stationary forced windows (comparing against an updated CNN control) before opening the sealed forced test seeds (`31008–31031`).

@@ -8,9 +8,12 @@
 [![CI](https://github.com/julian-8897/tesseract-hybrid-closure/actions/workflows/ci.yml/badge.svg)](https://github.com/julian-8897/tesseract-hybrid-closure/actions/workflows/ci.yml)
 [![Interactive walkthrough](https://img.shields.io/badge/Open-interactive%20walkthrough-0072B2)](https://julian-8897.github.io/tesseract-hybrid-closure/)
 
-A PyTorch closure corrects a JAX/Exponax spectral solver, with reverse-mode gradients composed across two Tesseracts. On 32 locked test trajectories, a-posteriori training reduces 500-step rollout vorticity MSE by **71.7%** relative to the solver alone and by **15.7%** relative to a matched a-priori CNN.
+A PyTorch neural closure corrects a JAX/Exponax spectral Navier–Stokes solver, with reverse-mode gradients composed across two independently served Tesseracts. The repository covers two linked studies:
 
-Submission for Track 3: Hybrid ML + mechanistic models. The application setting is coarse-grid turbulence closure: large-eddy simulation and coupled models parameterise subgrid-scale physics, and learned closures trained a-posteriori through the solver are an active line of work (Frezat et al., 2022; Guan et al., 2022).
+1. **Decaying 2D turbulence (locked test benchmark):** on 32 held-out trajectories, a-posteriori training through the differentiable solver reduces 500-step rollout vorticity MSE by **71.7%** relative to the solver alone and by **15.7%** relative to a matched a-priori CNN.
+2. **Forced Kolmogorov turbulence (neural operators, generalisation map & causal failure diagnosis):** a three-level periodic Convolutional Neural Operator (CNO) cuts small-scale (shells 22–32) NMSE by **43.4%** over a matched CNN on unseen forced test seeds, yet loses **0/104** large-scale (shells 0–12) comparisons across a 13-setting sweep and suffers `+68%` enstrophy runaway by step 5,000. Spectral ablations and shared-state tendency audits trace both failures to spurious low-wavenumber (`k ≤ 12`, `k = 0`) U-Net tendencies and temporal distribution shift; zero-retraining high-pass projection (`cno_hp12`, `k > 12`) cuts large-scale NMSE by **2.9–3.8×** (24/24 wins against every baseline across all five metrics), restores mean-vorticity conservation (`~10⁻⁶`) and eliminates the 5,000-step runaway **8/8**.
+
+Originally submitted to Track 3 (Hybrid ML + mechanistic models) of the Tesseract Hackathon 2026 and expanded into a reproducible neural-operator closure evaluation platform (`exp`-tracked experiments, content-checked DNS caching, `512²` spatial refinement checks and causal spectral diagnostics; cf. Frezat et al., 2022; Guan et al., 2022).
 
 <p align="center">
   <img src="docs/figures/hero_hybrid_rollout.gif" width="900" alt="Animated comparison of filtered DNS, the hybrid JAX+PyTorch model and the mechanistic solver over a 500-step rollout, with a signed correction map and live cumulative rollout MSE">
@@ -18,7 +21,7 @@ Submission for Track 3: Hybrid ML + mechanistic models. The application setting 
 
 The animation shows locked test seed 20000 over the full 500-step rollout. The top row is the filtered DNS, the hybrid (JAX solver + PyTorch closure) and the mechanistic solver alone, on one shared vorticity scale. The correction map is the signed per-cell error the hybrid removes relative to the solver: blue where the hybrid is closer to DNS, vermillion where the solver is. The card reports the cumulative rollout vorticity MSE for each method and their ratio, and the sparkline traces that MSE over the rollout. Display colour limits use the pooled 98.5th percentile for legibility; clipping is visual only, while the reported rollout vorticity MSE uses every cell and time.
 
-> **Start here.** Open the zero-install [interactive visual walkthrough](https://julian-8897.github.io/tesseract-hybrid-closure/), then read the four-page [technical writeup](docs/TECHNICAL_WRITEUP.pdf). Every reported experimental result is recomputable from the tracked reports in `docs/results/`. To verify the submitted checkpoint on one held-out seed:
+> **Start here.** Open the zero-install [interactive visual walkthrough](https://julian-8897.github.io/tesseract-hybrid-closure/), read the [forced-flow generalisation study](docs/FORCED_GENERALISATION.md) and [causal failure diagnosis](docs/FORCED_FAILURE_DIAGNOSIS.md), or read the four-page decaying-flow [technical writeup](docs/TECHNICAL_WRITEUP.pdf). Every reported experimental result is recomputable from tracked records in `docs/results/` and `experiments/`. To verify locally (~1 min, no Docker):
 > - [Download the exact submitted parameters](https://github.com/julian-8897/tesseract-hybrid-closure/releases/tag/submission-2026-08-31) (SHA-256 `8ed5b36f…`), then run one held-out seed (~1 min, no Docker):
 >
 >   ```sh
@@ -33,13 +36,20 @@ The animation shows locked test seed 20000 over the full 500-step rollout. The t
 
 ## Main results
 
-- **Trajectory accuracy:** 71.7% lower 500-step MSE than no closure; 15.7% lower than the matched a-priori CNN.
-- **Paired comparison:** the a-posteriori model wins on all 32 test seeds at every reported horizon.
-- **Stability:** every evaluated trajectory remains finite through 500 steps.
-- **Cross-framework differentiation:** one Adam step produces a finite gradient vector covering all 822,977 transported CNN parameters via the solver and closure VJPs.
-- **Served optimisation:** a separate 500-update run through the two images reduces 30-step validation MSE from `0.085425` to `0.009446`; the submitted in-process checkpoint scores `0.008248` on the same eight seeds.
+### Decaying 2D turbulence (32 locked test trajectories)
 
-The submitted checkpoint was trained through the in-process transport for throughput. The served runs exercise the same component and VJP boundary under shorter demonstration objectives and are not used in model selection or test evaluation.
+- **Trajectory accuracy:** 71.7% lower 500-step MSE than no closure (`1.1468` vs `4.0516`); 15.7% lower than the matched a-priori CNN (`1.3602`).
+- **Paired comparison:** the a-posteriori model wins on all 32 test seeds at every reported horizon.
+- **Cross-framework differentiation:** one Adam step produces a finite gradient vector covering all 822,977 transported CNN parameters via the solver and closure VJPs; zeroing the solver VJP changes a two-step parameter gradient by `39.98%` relative.
+- **Served optimisation:** a separate 500-update run through the two served images reduces 30-step validation MSE from `0.085425` to `0.009446`; the submitted in-process checkpoint scores `0.008248` on the same eight seeds.
+
+### Forced Kolmogorov turbulence (CNN, FNO and CNO closures)
+
+- **Architecture comparison:** three FNO variants failed registered joint gates (`experiments/2026-12-11-*`), while a three-level periodic CNO U-Net (`844,913` parameters) reduced small-scale (shells 22–32) NMSE by **43.4%** and 30-step MSE by **16.1%** against a matched CNN on unseen forced test seeds `31000–31007` over 1,500 steps (8/8 paired wins; [confirmation record](docs/results/forced-closure-cno-confirm-evaluation.json)).
+- **13-setting generalisation map:** across forcing amplitude (`0.5–2.0`), viscosity (`0.25–4×`) and forcing wavenumber (`k = 2, 4, 6, 8`) on eight paired validation seeds (416 finite trajectories), the frozen CNO won whole-field NMSE at all 13 settings (103/104 vs CNN) and small-scale NMSE (104/104), yet lost **0/104** large-scale (shells 0–12) comparisons. A `512²` spatial refinement check confirmed `256²` reference discrepancies (`6.6 × 10⁻⁷` nominal, `6.0 × 10⁻⁵` quarter viscosity) are 3–5 orders of magnitude below model errors.
+- **Causal diagnosis & zero-retraining fix:** shared-state tendency audits and spectral ablations proved the CNO's coarse U-Net levels inject `3.7×–23.5×` excess tendency power into shells `1–12` (where true DNS subgrid power is only `0.025%` of total) plus a `k = 0` mean-vorticity bias (`-0.19` to `-0.34`) that integrates into `+68%` enstrophy runaway by step 5,000. Projecting frozen CNO tendencies onto `k > 12` (`cno_hp12`, zero retraining) cuts 500-step large-scale NMSE by **2.9–3.8×** (24/24 wins vs bare, dynamic Smagorinsky and CNN across `nominal`, `a050`, `k8`), restores mean-vorticity conservation (`~10⁻⁶`) and eliminates the 5,000-step runaway **8/8** (`E/E_DNS = 1.010`, `W1: 2.43 → 0.38`).
+
+The submitted decaying-flow checkpoint was trained through the in-process transport for throughput. The served runs exercise the same component and VJP boundary under shorter demonstration objectives and are not used in model selection or test evaluation.
 
 ## Method
 
@@ -113,6 +123,31 @@ The metric averages squared vorticity error over all states in the rollout prefi
 ![Hybrid absolute error, solver-only absolute error, and their signed local difference at step 500 for locked test seed 20000](docs/figures/fig_local_error_reduction.svg)
 
 For the predeclared seed at step 500, panels show hybrid absolute error, solver-only absolute error on the same scale, and their signed difference. Positive green regions are local improvements; brown regions are local regressions. Display limits use the 99.5th percentile for legibility; reported MSE uses every cell without clipping.
+
+## Forced turbulence: generalisation and causal failure diagnosis
+
+To test whether rollout-trained closures generalise outside freely decaying turbulence, we evaluated matched forced-flow CNN (`822,977` params) and three-level periodic CNO (`844,913` params) checkpoints on two-dimensional Kolmogorov flow (`ν = 0.001`, drag `0.1`, mode `4`, amplitude `1.0`, `256²` DNS filtered to `64²`). All runs are tracked with full provenance in [`experiments/`](experiments/).
+
+![Median validation errors for the bare solver, dynamic Smagorinsky, CNN and CNO across 13 forcing, viscosity and mode settings](docs/figures/forced-generalisation.png)
+
+Across 13 one-factor shifts on validation seeds `10016–10023` (416 finite trajectories; full table in [`docs/results/forced-generalisation/scores.csv`](docs/results/forced-generalisation/scores.csv) and interactive explorer in [`notebooks/forced_generalisation.py`](notebooks/forced_generalisation.py)), the frozen CNO beats every alternative on whole-field and small-scale NMSE yet loses all 104 large-scale (shells 0–12) pairs. Extending the nominal flow to 5,000 steps (`T = 10`, with substepped `dt_dns = 0.001` after `dt_dns = 0.002` hit ETDRK2 advective CFL blowup on seeds `10020–10023`) reversed the ranking: the CNN overtook the unfiltered CNO on all eight seeds while unfiltered CNO accumulated `+68%` excess enstrophy and a `2.89` mean-vorticity drift.
+
+![High-pass cutoff curves for large-scale NMSE and spectrum distance alongside shared-state one-step tendency power spectra across nominal, a050 and k8](docs/figures/forced-highpass-ablation.png)
+
+One-step shared-state tendency audits and spectral high-pass ablations ([`docs/FORCED_FAILURE_DIAGNOSIS.md`](docs/FORCED_FAILURE_DIAGNOSIS.md)) isolate the mechanism without retraining:
+
+| Method on `nominal` (8 validation seeds, medians) | 500-step whole-field | 500-step large (0–12) | 500-step small (22–32) | 500-step spec. dist. | 5,000-step `E/E_DNS` | 5,000-step max \|mean(ω)\| | 5,000-step `W1` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Bare solver | 0.3974 | 0.0225 | 2.2644 | 0.3074 | 1.022 | `7.05e-7` | **0.303** |
+| Dynamic Smagorinsky | 0.3114 | 0.0219 | 1.5545 | 0.2318 | 0.894 | `7.59e-7` | 0.471 |
+| CNN (unfiltered) | 0.2609 | 0.0241 | 1.4110 | 0.4665 | 0.950 | `3.96e-1` | 0.419 |
+| CNO (unfiltered) | 0.1900 | 0.0540 | **0.8271** | 0.4757 | 1.266 | `2.89e+0` | 2.427 |
+| **CNO `hp12` (`k > 12`, frozen)** | **0.1837** | **0.0172** | 0.8677 | **0.1349** | **1.010** | `8.99e-7` | 0.383 |
+
+- **Why unfiltered CNO fails:** true subgrid tendency power in shells `1–12` is only `0.025%` of total (`nominal`), yet the multi-scale U-Net injects `3.7×–23.5×` excess power there (`363×` spike at `k = 4` on `nominal`; `161×` spike at `k = 8` on `k8` producing 68% phase error) plus a `k = 0` bias (`-0.19` to `-0.34`). On late stationary DNS states (`4501–4991`), temporal distribution shift drops high-shell tendency correlation from `0.92` to `0.24` and flips CNO's large-scale enstrophy rate from `-0.258` to `+0.577` (`44×` DNS).
+- **Zero-retraining high-pass projection (`cno_hp12`):** zeroing frozen CNO output for `k ≤ 12` beats bare, dynamic Smagorinsky and unfiltered CNN **24/24** on all five metrics across `nominal`, `a050` and `k8`, restores exact vorticity conservation and removes the 5,000-step enstrophy runaway **8/8** ([long-horizon fidelity figure](docs/figures/forced-long-fidelity.png)).
+
+Full methodology, `512²` refinement tables and limitations are in [`docs/FORCED_GENERALISATION.md`](docs/FORCED_GENERALISATION.md) and [`docs/FORCED_FAILURE_DIAGNOSIS.md`](docs/FORCED_FAILURE_DIAGNOSIS.md). All 24 remaining forced test seeds (`31008–31031`) stay untouched.
 
 ## Evidence through the served images
 
@@ -271,23 +306,28 @@ Do not rerun the test stage for model choice. The preserved source reports and c
 
 ## Limitations
 
-- Results cover one freely decaying two-dimensional regime. Transfer to forced, stationary or three-dimensional turbulence is untested.
-- The scalar tendency closure has no explicit conservation or dissipativity guarantee.
-- Optimisation uses vorticity MSE only. Spectra are diagnostic; no spectral loss is implemented.
+- All experiments cover two-dimensional periodic turbulence (freely decaying and Kolmogorov-forced). Transfer to three-dimensional or bounded flows is untested.
+- Each forced-flow architecture is represented by a single training seed; multi-seed ensemble variance and uncertainty quantification are not yet measured.
+- Both frozen forced-flow checkpoints were trained on transient spin-up windows (`t = 0.5`) and lose one-step high-shell correlation (`0.92 → 0.24`) under temporal distribution shift to stationary turbulence (`t = 9–10`).
+- Zero-retraining spectral high-pass projection (`cno_hp12`) has been validated on `nominal`, `a050`, `k8` and `long` on the eight validation seeds; retraining a conservation-enforced CNO on stationary windows and confirming on the sealed forced test seeds (`31008–31031`) remains open.
 - Smagorinsky baselines use fixed formulations rather than tuned coefficients.
 
 ## Repository map
 
 - `Makefile`: the verification gate (`make verify`) and the reproduction, diagnostic and figure targets.
-- `scripts/`: deterministic generators for the tracked reports and figures.
+- `configs/`: declarative JSON plans for the forced generalisation sweep and causal failure diagnostics.
+- `experiments/`: immutable `exp` experiment and run provenance records across all 9 registered studies.
+- `scripts/`: deterministic exporters and figure generators for decaying- and forced-flow studies.
 - `notebooks/browser_walkthrough.py`: zero-install browser walkthrough deployed to GitHub Pages from precomputed validation data.
-- `notebooks/visual_walkthrough.py`: live marimo walkthrough that regenerates the demo from the submitted checkpoint.
-- `src/tesseract_hybrid_closure/`: solver, closure, VJP bridge, training and evaluation.
+- `notebooks/visual_walkthrough.py`: live marimo walkthrough that regenerates the decaying-flow demo from the submitted checkpoint.
+- `notebooks/forced_generalisation.py`: interactive marimo explorer for the 14 forced-flow validation settings (no checkpoints required).
+- `src/tesseract_hybrid_closure/`: solver, CNN/FNO/CNO closures, VJP bridge, cached DNS generator, generalisation runner and spectral diagnostics.
 - `tesseracts/`: the JAX coarse solver and PyTorch closure components.
+- `docs/FORCED_GENERALISATION.md` & `docs/FORCED_FAILURE_DIAGNOSIS.md`: forced-flow generalisation map, `512²` refinement check and causal ablation reports.
 - `docs/VERIFICATION.md`: measured runs, checks and known defects.
-- `docs/results/`: tracked metrics and diagnostic reports; self-contained without checkpoints.
+- `docs/results/`: tracked metrics, CSV tables and diagnostic reports; self-contained without checkpoints.
 - `docs/figures/`: generated figures and editable diagram sources.
-- `runs/` and `artifacts/`: gitignored provenance (checkpoints, run reports, smoke outputs) referenced by path and SHA-256 from `docs/results/`.
+- `runs/`, `outputs/` and `artifacts/`: gitignored provenance (checkpoints, raw run outputs, DNS cache) referenced by path and SHA-256 from `docs/results/` and `experiments/`.
 
 ## References
 
