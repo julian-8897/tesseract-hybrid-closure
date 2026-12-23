@@ -275,9 +275,9 @@ def test_mixed_training_windows_alternate_start_steps_and_use_training_split(
 def test_mixed_closure_filters_tendency_and_backpropagates_through_projection():
     from tesseract_hybrid_closure.forced_mixed import projected_closure
 
-    phase = 2 * jnp.pi * jnp.arange(64) / 64
-    low = jnp.broadcast_to(jnp.cos(12 * phase), (1, 64, 64))
-    high = jnp.broadcast_to(jnp.cos(13 * phase), (1, 64, 64))
+    phase = 2 * np.pi * np.arange(64) / 64
+    low = jnp.broadcast_to(jnp.asarray(np.cos(12 * phase), jnp.float32), (1, 64, 64))
+    high = jnp.broadcast_to(jnp.asarray(np.cos(13 * phase), jnp.float32), (1, 64, 64))
     project = projected_closure(lambda p, omega: p[0] * omega + p[1] * high)
     params = jnp.array([2.0, 3.0])
     np.testing.assert_allclose(jax.jit(project)(params, low), 3 * high, atol=1e-5)
