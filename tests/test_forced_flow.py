@@ -237,3 +237,49 @@ def test_refinement_preserves_initial_shear_and_analytical_decay():
     assert np.isfinite(states).all()
     np.testing.assert_allclose(start, coarse, rtol=1e-4, atol=1e-5)
     np.testing.assert_allclose(states[-1], coarse * amplitude / 2, rtol=1e-4, atol=1e-5)
+
+
+def test_mixed_training_windows_alternate_start_steps_and_use_training_split(
+    monkeypatch,
+):
+    from types import SimpleNamespace
+
+    from tesseract_hybrid_closure import forced_mixed
+
+    generations = []
+    sampled = []
+
+    def reference_generator(config, forcing, steps, *, split, substeps):
+        generations.append((config.dt, forcing, steps, split, substeps))
+
+        def generate(seed):
+            sampled.append((seed, steps))
+            return SimpleNamespace(targets=jnp.arange(1, steps + 1))
+
+        return generate
+
+    monkeypatch.setattr(forced_mixed, "forced_reference_generator", reference_generator)
+    window = forced_mixed.mixed_training_windows(30)
+    assert generations == [
+        (0.001, KolmogorovForcing(), 280, "train", 2),
+        (0.001, KolmogorovForcing(), 4530, "train", 2),
+    ]
+    assert list(forced_mixed.TRAIN_SEEDS) == list(range(800, 976))
+    for seed, start in ((800, 250), (801, 4500), (974, 250), (975, 4500)):
+        np.testing.assert_array_equal(window(seed), np.arange(start, start + 31))
+    with pytest.raises(ValueError, match="outside"):
+        window(10016)
+    assert sampled == [(800, 280), (801, 4530), (974, 280), (975, 4530)]
+
+
+def test_mixed_closure_filters_tendency_and_backpropagates_through_projection():
+    from tesseract_hybrid_closure.forced_mixed import projected_closure
+
+    phase = 2 * jnp.pi * jnp.arange(64) / 64
+    low = jnp.broadcast_to(jnp.cos(12 * phase), (1, 64, 64))
+    high = jnp.broadcast_to(jnp.cos(13 * phase), (1, 64, 64))
+    project = projected_closure(lambda p, omega: p[0] * omega + p[1] * high)
+    params = jnp.array([2.0, 3.0])
+    np.testing.assert_allclose(jax.jit(project)(params, low), 3 * high, atol=1e-5)
+    gradient = jax.jit(jax.grad(lambda p: jnp.mean(project(p, low) * high)))(params)
+    np.testing.assert_allclose(gradient, [0.0, 0.5], atol=1e-6)

@@ -51,8 +51,11 @@ def train_pair(
     closures: dict[str, Closure],
     *,
     window: Callable[[int], jax.Array] | None = None,
+    max_updates: int | None = None,
 ) -> list[dict]:
     """Advance two independent Adam states on identical DNS windows."""
+    if max_updates is not None and max_updates < 1:
+        raise ValueError("max_updates must be positive")
     stepper = ForcedVorticityStepper(SOLVER_CONFIG, TRAIN_FORCING)
     if window is None:
         generate = forced_reference_generator(
@@ -110,6 +113,8 @@ def train_pair(
                     f"{name} {row[f'{name}_mse']:.5f}" for name in updates
                 )
                 print(f"Unroll {unroll}, update {index}/{count} · {losses}", flush=True)
+            if len(history) == max_updates:
+                return history
     return history
 
 
