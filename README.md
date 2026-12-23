@@ -11,7 +11,9 @@
 A PyTorch neural closure corrects a JAX/Exponax spectral Navier–Stokes solver, with reverse-mode gradients composed across two independently served Tesseracts. The repository covers two linked studies:
 
 1. **Decaying 2D turbulence (locked test benchmark):** on 32 held-out trajectories, a-posteriori training through the differentiable solver reduces 500-step rollout vorticity MSE by **71.7%** relative to the solver alone and by **15.7%** relative to a matched a-priori CNN.
-2. **Forced Kolmogorov turbulence (neural operators, generalisation map & causal failure diagnosis):** a three-level periodic Convolutional Neural Operator (CNO) cuts small-scale (shells 22–32) NMSE by **43.4%** over a matched CNN on unseen forced test seeds, yet loses **0/104** large-scale (shells 0–12) comparisons across a 13-setting sweep and suffers `+68%` enstrophy runaway by step 5,000. Spectral ablations and shared-state tendency audits trace both failures to spurious low-wavenumber (`k ≤ 12`, `k = 0`) U-Net tendencies and temporal distribution shift; zero-retraining high-pass projection (`cno_hp12`, `k > 12`) cuts large-scale NMSE by **2.9–3.8×** (24/24 wins against every baseline across all five metrics), restores mean-vorticity conservation (`~10⁻⁶`) and eliminates the 5,000-step runaway **8/8**.
+2. **Forced Kolmogorov turbulence.** On eight previously unused test seeds the CNO cut small-scale NMSE by **43.4%** against a matched CNN. Yet it lost all 104 large-scale comparisons in a separate validation sweep. [Removing spurious low-mode corrections](docs/FORCED_FAILURE_DIAGNOSIS.md) reduced large-scale error by a factor of 2.9–3.8 without retraining.
+
+**Would retraining help further?** On eight validation seeds, [training through a spectral projection on early and late flow states](docs/FORCED_MIXED.md) reduced 5,000-step resolved-spectrum error by **32.2%** against the filtered CNO. The candidate still failed the pre-registered criteria. It undershot enstrophy by 12.8% and lost accuracy in two forcing shifts. [Replay the decision](docs/FORCED_MIXED.md#replay-the-decision) from the tracked spectra without training or downloading weights.
 
 Originally submitted to Track 3 (Hybrid ML + mechanistic models) of the Tesseract Hackathon 2026 and expanded into a reproducible neural-operator closure evaluation platform (`exp`-tracked experiments, content-checked DNS caching, `512²` spatial refinement checks and causal spectral diagnostics; cf. Frezat et al., 2022; Guan et al., 2022).
 
@@ -308,8 +310,8 @@ Do not rerun the test stage for model choice. The preserved source reports and c
 
 - All experiments cover two-dimensional periodic turbulence (freely decaying and Kolmogorov-forced). Transfer to three-dimensional or bounded flows is untested.
 - Each forced-flow architecture is represented by a single training seed; multi-seed ensemble variance and uncertainty quantification are not yet measured.
-- Both frozen forced-flow checkpoints were trained on transient spin-up windows (`t = 0.5`) and lose one-step high-shell correlation (`0.92 → 0.24`) under temporal distribution shift to stationary turbulence (`t = 9–10`).
-- Zero-retraining spectral high-pass projection (`cno_hp12`) has been validated on `nominal`, `a050`, `k8` and `long` on the eight validation seeds; retraining a conservation-enforced CNO on stationary windows and confirming on the sealed forced test seeds (`31008–31031`) remains open.
+- The original forced-flow checkpoints were trained on transient spin-up windows (`t = 0.5`) and lose one-step high-shell correlation (`0.92 → 0.24`) under temporal distribution shift to stationary turbulence (`t = 9–10`).
+- The [mixed-window study](docs/FORCED_MIXED.md) used validation seeds only. The unused forced test seeds (`31008–31031`) remain sealed.
 - Smagorinsky baselines use fixed formulations rather than tuned coefficients.
 
 ## Repository map

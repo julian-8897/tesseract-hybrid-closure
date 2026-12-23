@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-23-forced-mixed-hp12",
   "title": "forced mixed hp12",
-  "status": "running",
+  "status": "complete",
   "created": "2026-12-23T13:16:21+00:00",
   "question": "Does retraining with projected corrections and mixed early and late windows improve long-horizon resolved spectra over the frozen filtered CNO without sacrificing short-horizon large scales?",
   "hypothesis": "Training on late states with hp12 inside the rollout reduces active-shell drift.",
@@ -12,5 +12,9 @@
   "linear": [],
   "parent": "2026-12-22-forced-large-scale-diagnosis",
   "tags": [],
-  "verdict": null
+  "verdict": {
+    "status": "complete",
+    "text": "Failed the registered joint gate on validation (20261223T231539Z-68a3). All 64 retrained rollouts finite. CNO long shells 1\u201321 median distance 0.34543 vs frozen hp12 0.50916 (32.2% lower, 7/8 wins), matched CNN 0.51246, dynamic 0.29016. Energy ratio 0.94815 passes, enstrophy 0.87210 fails. Short large-scale NMSE changes vs frozen +4.90%, +10.01%, +10.68% on nominal, a050, k8. Training 2ecd, evaluation a4b7 interrupted after three short cases and five long seeds, 714d completed only missing seeds 10020,10022,10023. Tracker elapsed for a4b7 includes offline delay. Charging its full process timeout plus grace bounds research execution at 20772 s including scoring. Test seeds remain sealed.",
+    "date": "2026-12-23T23:16:13+00:00"
+  }
 }
