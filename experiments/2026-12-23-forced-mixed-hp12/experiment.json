@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "2026-12-23-forced-mixed-hp12",
+  "title": "forced mixed hp12",
+  "status": "registered",
+  "created": "2026-12-23T13:16:21+00:00",
+  "question": "Does retraining with projected corrections and mixed early and late windows improve long-horizon resolved spectra over the frozen filtered CNO without sacrificing short-horizon large scales?",
+  "hypothesis": "Training on late states with hp12 inside the rollout reduces active-shell drift.",
+  "protocol": "Validation only. Train CNN and CNO from scratch, original initialisation seed 0, Adam 1e-4, vorticity MSE, 16/32/128 updates unrolled 1/5/30. Nominal training seeds 800\u2013975 once each, even start 250 odd 4500, DNS dt 0.001 with two substeps. Project both tendencies to rounded shells >12 during training and evaluation. Freeze both before evaluating configs/forced-diagnostics.json on seeds 10016\u201310023. Compare with archived cno_hp12 and dynamic (20261222T185500Z-939f and 20261223T101726Z-3a76). No forced test access. Single training initialisation. Combined intervention, no causal attribution to individual changes.",
+  "decision_rule": "All rollouts finite. For retrained CNO vs frozen cno_hp12 require long (steps 4501\u20135000) median enstrophy spectral_distance over shells 1\u201321 at most 90% of baseline and strictly lower on at least 6/8 seeds, median final energy and enstrophy ratios each in [0.9,1.1], and median final_large_nmse at most 105% of baseline separately on nominal, a050 and k8 at 500 steps. Report matched retrained CNN and dynamic regardless of outcome.",
+  "budget": "21600 aggregate seconds of serial Mac mini research execution including failures and retries, no cluster or paid services. No test access.",
+  "linear": [],
+  "parent": "2026-12-22-forced-large-scale-diagnosis",
+  "tags": [],
+  "verdict": null
+}
