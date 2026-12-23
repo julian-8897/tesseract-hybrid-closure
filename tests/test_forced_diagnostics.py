@@ -1,5 +1,7 @@
 """Numerical invariant tests for forced-flow spectral ablations and diagnostics."""
 
+import json
+
 import jax.numpy as jnp
 import numpy as np
 import pytest
@@ -9,6 +11,13 @@ from tesseract_hybrid_closure.forced_diagnostics import (
     band_error_decomposition,
     high_pass_tendency,
     physical_fidelity,
+)
+from tesseract_hybrid_closure.forced_mixed_gate import (
+    CASES,
+    DISTANCE,
+    SEEDS,
+    compare,
+    export_diagnostics,
 )
 from tesseract_hybrid_closure.spectra import radial_spectra
 
@@ -101,3 +110,166 @@ def test_physical_fidelity_invariants_and_nonfinite_handling():
     assert physical_fidelity(
         broken, target, forcing_mode=4, sample_stride=25, final_start=251
     ) == {"finite": False, "first_nonfinite_step": 42}
+
+
+@pytest.fixture
+def mixed_gate_inputs(tmp_path):
+    roots = tuple(tmp_path / name for name in ("candidate", "short", "long"))
+    candidate, short, long = roots
+    for case in CASES:
+        for root in (candidate, long if case == "long" else short):
+            is_candidate = root == candidate
+            arms = {
+                "cno_hp12": {"base": "cno", "high_pass": 12},
+                **(
+                    {"cnn_hp12": {"base": "cnn", "high_pass": 12}}
+                    if is_candidate
+                    else {"dynamic": {"base": "dynamic", "high_pass": None}}
+                ),
+            }
+            report = {
+                "case": case,
+                "split": "validation",
+                "forcing": {
+                    "amplitude": 0.5 if case == "a050" else 1.0,
+                    "mode": 8 if case == "k8" else 4,
+                },
+                "solver": {"dt": 0.002},
+                "dns": {"dt": 0.001 if case == "long" else 0.002},
+                "dns_substeps": 2 if case == "long" else 1,
+                "steps": 5000 if case == "long" else 500,
+                "arms": arms,
+                "checkpoints_sha256": {},
+                "per_seed": [],
+            }
+            for seed in reversed(SEEDS) if is_candidate else SEEDS:
+                report["per_seed"].append(
+                    {
+                        "seed": seed,
+                        "reference": {"key": f"key-{seed}", "sha256": f"digest-{seed}"},
+                        "dns_final": {
+                            "enstrophy_spectrum": [1.0] * 33,
+                            "energy_spectrum": [1.0] * 33,
+                        },
+                        "methods": {
+                            arm: {
+                                "finite": True,
+                                "final_large_nmse": 1.05 if is_candidate else 1.0,
+                            }
+                            for arm in arms
+                        },
+                        "fidelity": {
+                            arm: {
+                                "finite": True,
+                                "final_enstrophy_spectrum": [1000.0]
+                                + [1.2 if is_candidate and arm == "cno_hp12" else 2.0]
+                                * 21
+                                + [1000.0] * 11,
+                                "final_energy_ratio": 0.9,
+                                "final_enstrophy_ratio": 1.1,
+                            }
+                            for arm in arms
+                        },
+                    }
+                )
+            directory = root / case
+            directory.mkdir(parents=True)
+            (directory / "diagnostics.json").write_text(json.dumps(report))
+    return roots
+
+
+def test_mixed_gate_matches_seeds_and_replays_archived_controls(
+    mixed_gate_inputs, tmp_path
+):
+    candidate, short, long = mixed_gate_inputs
+    report, metrics = compare(candidate, short, long)
+    assert report["passed"]
+    assert metrics["gate_passed"] == 1
+    assert metrics["mixed_cno_hp12_long_paired_distance_wins"] == 8
+    assert metrics["mixed_cnn_hp12_long_paired_distance_wins"] == 0
+    assert metrics[f"long_mixed_cno_hp12_median_{DISTANCE}"] == pytest.approx(
+        np.log(1.2)
+    )
+    long_rows = report["cases"]["long"]["per_seed"]
+    assert [row["seed"] for row in long_rows] == list(SEEDS)
+    assert set(long_rows[0]["methods"]) == {
+        "mixed_cnn_hp12",
+        "mixed_cno_hp12",
+        "frozen_cno_hp12",
+        "dynamic",
+    }
+    archive = tmp_path / "archive"
+    archived_candidate = tmp_path / "archived-candidate"
+    export_diagnostics(short, long, archive)
+    export_diagnostics(candidate, candidate, archived_candidate, candidate=True)
+    with pytest.raises(FileExistsError):
+        export_diagnostics(short, long, archive)
+    replay, replay_metrics = compare(archived_candidate, archive, archive)
+    assert replay["cases"] == report["cases"]
+    assert replay_metrics == metrics
+
+
+@pytest.mark.parametrize(
+    ("case", "changes", "failed_check"),
+    [
+        ("long", {"spectrum": 2.0}, "long_paired_distance"),
+        ("long", {"spectrum": 1.99}, "long_median_distance"),
+        ("long", {"ratio": 1.101}, "long_median_final_enstrophy_ratio"),
+        ("k8", {"nmse": 1.051}, "k8_median_final_large_nmse"),
+        ("nominal", {"finite": False}, "all_finite"),
+    ],
+)
+def test_mixed_gate_rejects_independent_failure_modes(
+    mixed_gate_inputs, case, changes, failed_check
+):
+    candidate, _, _ = mixed_gate_inputs
+    path = candidate / case / "diagnostics.json"
+    report = json.loads(path.read_text())
+    for row in report["per_seed"][: 3 if changes.get("spectrum") == 2.0 else None]:
+        fidelity = row["fidelity"]["cno_hp12"]
+        if "spectrum" in changes:
+            fidelity["final_enstrophy_spectrum"] = [changes["spectrum"]] * 33
+        if "ratio" in changes:
+            fidelity["final_enstrophy_ratio"] = changes["ratio"]
+        if "nmse" in changes:
+            row["methods"]["cno_hp12"]["final_large_nmse"] = changes["nmse"]
+        if "finite" in changes:
+            row["methods"]["cnn_hp12"] = {"finite": False, "first_nonfinite_step": 10}
+    path.write_text(json.dumps(report))
+
+    result, metrics = compare(*mixed_gate_inputs)
+    decision = result["decisions"]["mixed_cno_hp12"]
+    assert not result["passed"]
+    assert metrics["gate_passed"] == 0
+    if failed_check == "all_finite":
+        assert not decision["all_finite"]
+    else:
+        assert not decision["checks"][failed_check]
+        assert sum(not passed for passed in decision["checks"].values()) == 1
+
+
+def test_mixed_gate_rejects_mismatched_dns_and_seeds(mixed_gate_inputs):
+    candidate, _, _ = mixed_gate_inputs
+    path = candidate / "long" / "diagnostics.json"
+    report = json.loads(path.read_text())
+    report["per_seed"][0]["reference"]["sha256"] = "other-digest"
+    path.write_text(json.dumps(report))
+    with pytest.raises(ValueError, match="DNS reference sha256 mismatch"):
+        compare(*mixed_gate_inputs)
+
+    report["per_seed"][0]["seed"] = report["per_seed"][1]["seed"]
+    path.write_text(json.dumps(report))
+    with pytest.raises(ValueError, match="10016–10023 exactly once"):
+        compare(*mixed_gate_inputs)
+
+
+@pytest.mark.parametrize("source", ["candidate", "baseline"])
+def test_mixed_gate_rejects_checkpoint_changes_between_cases(mixed_gate_inputs, source):
+    candidate, _, long = mixed_gate_inputs
+    root = candidate if source == "candidate" else long
+    path = root / "long" / "diagnostics.json"
+    report = json.loads(path.read_text())
+    report["checkpoints_sha256"] = {"cno": "other-checkpoint"}
+    path.write_text(json.dumps(report))
+    with pytest.raises(ValueError, match=f"{source} checkpoint digests differ"):
+        compare(*mixed_gate_inputs)
