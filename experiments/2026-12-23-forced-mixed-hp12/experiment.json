@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-23-forced-mixed-hp12",
   "title": "forced mixed hp12",
-  "status": "registered",
+  "status": "running",
   "created": "2026-12-23T13:16:21+00:00",
   "question": "Does retraining with projected corrections and mixed early and late windows improve long-horizon resolved spectra over the frozen filtered CNO without sacrificing short-horizon large scales?",
   "hypothesis": "Training on late states with hp12 inside the rollout reduces active-shell drift.",
