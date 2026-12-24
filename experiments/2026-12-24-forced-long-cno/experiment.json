@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "2026-12-24-forced-long-cno",
+  "title": "forced long cno",
+  "status": "registered",
+  "created": "2026-12-24T14:06:52+00:00",
+  "question": "Can a CNO trained with only a zero-mean constraint and progressively longer rollouts meet the existing joint validation criteria?",
+  "hypothesis": "Allowing direct low-shell corrections while retaining mean conservation and extending training to 120-step BPTT improves long-horizon spectral fidelity without sacrificing short-term transfer.",
+  "protocol": "CNO only, fresh original seed 0, unchanged Adam 1e-4 and vorticity MSE. Apply hp0 at training and inference. Three passes over nominal training seeds 800\u2013975 in the same order each time, even start 250 and odd 4500, DNS dt 0.001 two substeps. Unroll 1/5/30 steps for 16/32/128 updates, then 60 and 120 for 176 each. Save all three epochs. Epoch 3 is primary with no checkpoint selection. Evaluate epoch 3 first, then epoch 1 and 2 as budget allows for diagnosis. Use validation 10016\u201310023 and original nominal, a050, k8 and long DNS recipes. Compare to archived frozen filtered CNO and dynamic and mixed hp12 CNO/CNN. Epoch 1 isolates the projection vs mixed hp12, later epochs change both horizon and update count. No test access.",
+  "decision_rule": "Unchanged joint validation gate on epoch 3. All finite. Median long final 500 steps shell 1\u201321 enstrophy spectral_distance at most 90% of frozen hp12 CNO with at least 6/8 paired wins, median energy and enstrophy ratios individually in [0.9,1.1]. Each 500-step case median final_large_nmse at most 105% of frozen hp12. No substitution of earlier checkpoints. Report failures and matched controls.",
+  "budget": "14400 aggregate Mac mini elapsed seconds including failed attempts and validation. Serial runs, two workers within evaluation. No cluster, paid services or sealed test.",
+  "linear": [],
+  "parent": "2026-12-23-forced-mixed-hp12",
+  "tags": [],
+  "verdict": null
+}
