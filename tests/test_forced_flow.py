@@ -283,3 +283,63 @@ def test_mixed_closure_filters_tendency_and_backpropagates_through_projection():
     np.testing.assert_allclose(jax.jit(project)(params, low), 3 * high, atol=1e-5)
     gradient = jax.jit(jax.grad(lambda p: jnp.mean(project(p, low) * high)))(params)
     np.testing.assert_allclose(gradient, [0.0, 0.5], atol=1e-6)
+
+
+def test_long_cno_schedule_and_adam_continuity(monkeypatch):
+    import optax
+
+    from tesseract_hybrid_closure import forced_long_cno, forced_operator_test
+    from tesseract_hybrid_closure.constants import LEARNING_RATE
+
+    assert forced_long_cno.EPOCHS == (
+        ((1, 16), (5, 32), (30, 128)),
+        ((60, 176),),
+        ((120, 176),),
+    )
+
+    def rollout(_stepper, params, initial, unroll, *, closure):
+        return jnp.broadcast_to(closure(params, initial), (unroll,))
+
+    def window(seed):
+        return jnp.full((121,), seed - 799, dtype=jnp.float32)
+
+    def closure(params, _):
+        return params[0]
+
+    monkeypatch.setattr(forced_operator_test, "closure_rollout", rollout)
+    closures = {"cno": closure}
+    initial = jnp.array([0.5], dtype=jnp.float32)
+    default = {"cno": initial}
+    explicit = default.copy()
+    default_history = forced_operator_test.train_pair(
+        default, closures, window=window, max_updates=17
+    )
+    explicit_history = forced_operator_test.train_pair(
+        explicit, closures, window=window, max_updates=17, epochs=forced_long_cno.EPOCHS
+    )
+    assert default_history == explicit_history
+    assert [(row["seed"], row["unroll"]) for row in default_history] == [
+        *((seed, 1) for seed in range(800, 816)),
+        (816, 5),
+    ]
+    np.testing.assert_array_equal(default["cno"], explicit["cno"])
+
+    epochs = (((1, 1), (5, 1)), ((60, 2),), ((120, 2),))
+    snapshots = []
+
+    def save_epoch(index, params, rows):
+        snapshots.append((index, params["cno"], [row["seed"] for row in rows]))
+
+    forced_operator_test.train_pair(
+        {"cno": initial}, closures, window=window, epochs=epochs, on_epoch=save_epoch
+    )
+    optimiser = optax.adam(LEARNING_RATE)
+    value, state = initial, optimiser.init(initial)
+    for index, (epoch, params, seeds) in enumerate(snapshots, start=1):
+        assert epoch == index
+        assert seeds == [800, 801]
+        for target in (1, 2):
+            update, state = optimiser.update(2 * (value - target), state, value)
+            value = optax.apply_updates(value, update)
+        np.testing.assert_allclose(params, value, atol=1e-7, rtol=0)
+    assert len(snapshots) == 3

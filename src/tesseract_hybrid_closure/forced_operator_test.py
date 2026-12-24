@@ -52,8 +52,12 @@ def train_pair(
     *,
     window: Callable[[int], jax.Array] | None = None,
     max_updates: int | None = None,
+    epochs: tuple[tuple[tuple[int, int], ...], ...] = (
+        tuple(zip(UNROLL_CURRICULUM, STAGE_UPDATES, strict=True)),
+    ),
+    on_epoch: Callable[[int, dict[str, jax.Array], list[dict]], None] | None = None,
 ) -> list[dict]:
-    """Advance two independent Adam states on identical DNS windows."""
+    """Advance independent Adam states through epochs on identical DNS windows."""
     if max_updates is not None and max_updates < 1:
         raise ValueError("max_updates must be positive")
     stepper = ForcedVorticityStepper(SOLVER_CONFIG, TRAIN_FORCING)
@@ -61,7 +65,7 @@ def train_pair(
         generate = forced_reference_generator(
             DNS_CONFIG,
             TRAIN_FORCING,
-            TRAIN_START_STEP + max(UNROLL_CURRICULUM),
+            TRAIN_START_STEP + max(unroll for epoch in epochs for unroll, _ in epoch),
             split="train",
         )
 
@@ -90,31 +94,40 @@ def train_pair(
         return update
 
     history = []
-    for unroll, count in zip(UNROLL_CURRICULUM, STAGE_UPDATES, strict=True):
-        updates = {
-            name: make_update(unroll, closure) for name, closure in closures.items()
-        }
-        for index in range(1, count + 1):
-            seed = FIRST_TRAIN_SEED + len(history)
-            states_window = window(seed)
-            initial = states_window[0]
-            target = states_window[1 : unroll + 1]
-            row = {"seed": seed, "unroll": unroll}
-            for name, update in updates.items():
-                params[name], states[name], loss, finite = update(
-                    params[name], states[name], initial, target
-                )
-                if not bool(finite):
-                    raise FloatingPointError(f"Nonfinite {name} update on seed {seed}")
-                row[f"{name}_mse"] = float(loss)
-            history.append(row)
-            if index == 1 or index % 8 == 0:
-                losses = " · ".join(
-                    f"{name} {row[f'{name}_mse']:.5f}" for name in updates
-                )
-                print(f"Unroll {unroll}, update {index}/{count} · {losses}", flush=True)
-            if len(history) == max_updates:
-                return history
+    for epoch_index, epoch in enumerate(epochs, start=1):
+        epoch_start = len(history)
+        for unroll, count in epoch:
+            updates = {
+                name: make_update(unroll, closure) for name, closure in closures.items()
+            }
+            for index in range(1, count + 1):
+                seed = FIRST_TRAIN_SEED + len(history) - epoch_start
+                states_window = window(seed)
+                initial = states_window[0]
+                target = states_window[1 : unroll + 1]
+                row = {"seed": seed, "unroll": unroll}
+                for name, update in updates.items():
+                    params[name], states[name], loss, finite = update(
+                        params[name], states[name], initial, target
+                    )
+                    if not bool(finite):
+                        raise FloatingPointError(
+                            f"Nonfinite {name} update on seed {seed}"
+                        )
+                    row[f"{name}_mse"] = float(loss)
+                history.append(row)
+                if index == 1 or index % 8 == 0:
+                    losses = " · ".join(
+                        f"{name} {row[f'{name}_mse']:.5f}" for name in updates
+                    )
+                    print(
+                        f"Unroll {unroll}, update {index}/{count} · {losses}",
+                        flush=True,
+                    )
+                if len(history) == max_updates:
+                    return history
+        if on_epoch is not None:
+            on_epoch(epoch_index, params, history[epoch_start:])
     return history
 
 

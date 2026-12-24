@@ -18,6 +18,8 @@ SHORT_CASES = ("nominal", "a050", "k8")
 CASES = (*SHORT_CASES, "long")
 FROZEN = "frozen_cno_hp12"
 CANDIDATES = {"mixed_cnn_hp12": "cnn_hp12", "mixed_cno_hp12": "cno_hp12"}
+LONG_CNO = "long_cno_hp0"
+LONG_CANDIDATE = {LONG_CNO: "cno_hp0"}
 CONTROLS = {FROZEN: "cno_hp12", "dynamic": "dynamic"}
 DISTANCE = "final_enstrophy_log_distance_shells_1_21"
 SCORES = (DISTANCE, "final_energy_ratio", "final_enstrophy_ratio", "final_large_nmse")
@@ -57,7 +59,7 @@ def _read_case(root: Path, case: str, arms: dict) -> tuple[dict, dict]:
         raise ValueError(f"{path} does not match the validation case {case}")
     for arm in arms.values():
         base, suffix = arm.split("_", 1) if "_" in arm else (arm, None)
-        expected = {"base": base, "high_pass": 12 if suffix else None}
+        expected = {"base": base, "high_pass": int(suffix[2:]) if suffix else None}
         if report["arms"].get(arm) != expected:
             raise ValueError(f"{path} is missing the expected arm {arm}")
 
@@ -151,31 +153,41 @@ def _decide(method: str, cases: dict, complete: bool) -> dict:
 
 
 def compare(
-    candidate: Path, short_baseline: Path, long_baseline: Path
+    candidate: Path,
+    short_baseline: Path,
+    long_baseline: Path,
+    *,
+    previous_candidate: Path | None = None,
 ) -> tuple[dict, dict]:
     """Return the per-seed comparison and flat tracker metrics."""
+    candidate_arms = LONG_CANDIDATE if previous_candidate is not None else CANDIDATES
+    sources = {"candidate": str(candidate)}
+    if previous_candidate is not None:
+        sources["previous_candidate"] = str(previous_candidate)
+    sources.update(short_baseline=str(short_baseline), long_baseline=str(long_baseline))
     cases, metrics = {}, {}
     checkpoints = {}
     for case in CASES:
         baseline_root = long_baseline if case == "long" else short_baseline
-        candidate_report, candidates = _read_case(candidate, case, CANDIDATES)
+        candidate_report, candidates = _read_case(candidate, case, candidate_arms)
         baseline_report, baselines = _read_case(baseline_root, case, CONTROLS)
-        digests = {
-            "candidate": candidate_report["checkpoints_sha256"],
-            "baseline": baseline_report["checkpoints_sha256"],
-        }
-        for source, values in digests.items():
-            if values != checkpoints.setdefault(source, values):
-                raise ValueError(
-                    f"{case}: {source} checkpoint digests differ across cases"
-                )
+        reports = {"candidate": candidate_report, "baseline": baseline_report}
+        if previous_candidate is not None:
+            previous_report, previous = _read_case(previous_candidate, case, CANDIDATES)
+            reports["previous_candidate"] = previous_report
         condition = {
             field: baseline_report[field]
             for field in ("forcing", "solver", "dns", "dns_substeps", "steps")
         }
-        for field, value in condition.items():
-            if candidate_report[field] != value:
-                raise ValueError(f"{case}: candidate and baseline {field} differ")
+        for source, report in reports.items():
+            values = report["checkpoints_sha256"]
+            if values != checkpoints.setdefault(source, values):
+                raise ValueError(
+                    f"{case}: {source} checkpoint digests differ across cases"
+                )
+            for field, value in condition.items():
+                if report[field] != value:
+                    raise ValueError(f"{case}: {source} and baseline {field} differ")
 
         per_seed = []
         for seed in SEEDS:
@@ -183,22 +195,37 @@ def compare(
                 lineage, reference = _paired_reference(
                     candidates[seed], baselines[seed]
                 )
+                if previous_candidate is not None:
+                    previous_lineage, _ = _paired_reference(
+                        previous[seed], baselines[seed]
+                    )
+                    for field, values in lineage.items():
+                        values["previous_candidate"] = previous_lineage[field][
+                            "candidate"
+                        ]
             except ValueError as exc:
                 raise ValueError(f"{case}, seed {seed}: {exc}") from exc
             methods = {
                 **{
                     name: _scores(candidates[seed], arm, reference)
-                    for name, arm in CANDIDATES.items()
+                    for name, arm in candidate_arms.items()
                 },
                 **{
                     name: _scores(baselines[seed], arm, reference)
                     for name, arm in CONTROLS.items()
                 },
             }
+            if previous_candidate is not None:
+                methods.update(
+                    {
+                        name: _scores(previous[seed], arm, reference)
+                        for name, arm in CANDIDATES.items()
+                    }
+                )
             per_seed.append({"seed": seed, "reference": lineage, "methods": methods})
 
         medians = {}
-        for name in (*CANDIDATES, *CONTROLS):
+        for name in per_seed[0]["methods"]:
             scores = [row["methods"][name] for row in per_seed]
             count = sum(score["finite"] for score in scores)
             metrics[f"{case}_{name}_finite_count"] = count
@@ -215,12 +242,13 @@ def compare(
             "medians": medians,
         }
     complete = all(
-        count == len(SEEDS)
-        for key, count in metrics.items()
-        if key.endswith("_finite_count")
+        metrics[f"{case}_{name}_finite_count"] == len(SEEDS)
+        for case in CASES
+        for name in (*candidate_arms, *CONTROLS)
     )
-    decisions = {name: _decide(name, cases, complete) for name in CANDIDATES}
-    passed = decisions["mixed_cno_hp12"]["passed"]
+    decisions = {name: _decide(name, cases, complete) for name in candidate_arms}
+    primary = LONG_CNO if previous_candidate is not None else "mixed_cno_hp12"
+    passed = decisions[primary]["passed"]
     metrics["gate_passed"] = int(passed)
     for name, decision in decisions.items():
         metrics[f"{name}_passed"] = int(decision["passed"])
@@ -235,21 +263,22 @@ def compare(
         "passed": passed,
         "thresholds": THRESHOLDS,
         "checkpoints_sha256": checkpoints,
-        "sources": {
-            "candidate": str(candidate),
-            "short_baseline": str(short_baseline),
-            "long_baseline": str(long_baseline),
-        },
+        "sources": sources,
         "cases": cases,
         "decisions": decisions,
     }, metrics
 
 
 def export_diagnostics(
-    short_root: Path, long_root: Path, output: Path, *, candidate: bool = False
+    short_root: Path,
+    long_root: Path,
+    output: Path,
+    *,
+    candidate: bool = False,
+    long_cno: bool = False,
 ) -> None:
     """Archive only the fields needed to replay the comparison."""
-    arms = CANDIDATES if candidate else CONTROLS
+    arms = LONG_CANDIDATE if long_cno else CANDIDATES if candidate else CONTROLS
     paths = {case: output / case / "diagnostics.json" for case in CASES}
     for path in paths.values():
         if path.exists():
@@ -329,13 +358,32 @@ def main() -> None:
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--short-baseline", type=Path, required=True)
     parser.add_argument("--long-baseline", type=Path, required=True)
+    parser.add_argument(
+        "--previous-candidate",
+        type=Path,
+        help="archived mixed-window comparisons when scoring a single CNO hp0 epoch",
+    )
+    parser.add_argument("--archive-candidate", type=Path)
     args = parser.parse_args()
     output = Path(os.environ["EXP_OUT"])
-    report, metrics = compare(args.candidate, args.short_baseline, args.long_baseline)
+    report, metrics = compare(
+        args.candidate,
+        args.short_baseline,
+        args.long_baseline,
+        previous_candidate=args.previous_candidate,
+    )
     comparison_path, metrics_path = output / "comparison.json", output / "metrics.json"
     for path in (comparison_path, metrics_path):
         if path.exists():
             raise FileExistsError(path)
+    if args.archive_candidate is not None:
+        export_diagnostics(
+            args.candidate,
+            args.candidate,
+            args.archive_candidate,
+            candidate=True,
+            long_cno=args.previous_candidate is not None,
+        )
     _write_json(comparison_path, report)
     _write_json(metrics_path, metrics)
 

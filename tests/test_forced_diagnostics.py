@@ -15,6 +15,7 @@ from tesseract_hybrid_closure.forced_diagnostics import (
 from tesseract_hybrid_closure.forced_mixed_gate import (
     CASES,
     DISTANCE,
+    LONG_CNO,
     SEEDS,
     compare,
     export_diagnostics,
@@ -207,6 +208,50 @@ def test_mixed_gate_matches_seeds_and_replays_archived_controls(
     replay, replay_metrics = compare(archived_candidate, archive, archive)
     assert replay["cases"] == report["cases"]
     assert replay_metrics == metrics
+
+
+def test_long_cno_gate_pairs_and_archives_single_epoch(mixed_gate_inputs, tmp_path):
+    previous, short, long = mixed_gate_inputs
+    candidate = tmp_path / "epoch-2"
+    for case in CASES:
+        report = json.loads((previous / case / "diagnostics.json").read_text())
+        report["arms"] = {"cno_hp0": {"base": "cno", "high_pass": 0}}
+        report["checkpoints_sha256"] = {"cno": "epoch-2"}
+        for row in report["per_seed"]:
+            for field in ("methods", "fidelity"):
+                row[field] = {"cno_hp0": row[field]["cno_hp12"]}
+        path = candidate / case / "diagnostics.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps(report))
+
+    kwargs = {"previous_candidate": previous}
+    report, metrics = compare(candidate, short, long, **kwargs)
+    assert report["passed"]
+    assert set(report["decisions"]) == {LONG_CNO}
+    assert report["checkpoints_sha256"]["candidate"] == {"cno": "epoch-2"}
+    assert metrics[f"{LONG_CNO}_long_paired_distance_wins"] == 8
+    assert set(report["cases"]["long"]["medians"]) == {
+        LONG_CNO,
+        "mixed_cnn_hp12",
+        "mixed_cno_hp12",
+        "frozen_cno_hp12",
+        "dynamic",
+    }
+
+    archive = tmp_path / "archive"
+    export_diagnostics(candidate, candidate, archive, long_cno=True)
+    replay, replay_metrics = compare(archive, short, long, **kwargs)
+    assert replay["cases"] == report["cases"]
+    assert replay_metrics == metrics
+
+    path = previous / "long" / "diagnostics.json"
+    previous_report = json.loads(path.read_text())
+    previous_report["per_seed"][0]["reference"]["sha256"] = "unpaired"
+    path.write_text(json.dumps(previous_report))
+    with pytest.raises(
+        ValueError, match="long, seed 10023: DNS reference sha256 mismatch"
+    ):
+        compare(candidate, short, long, **kwargs)
 
 
 @pytest.mark.parametrize(
