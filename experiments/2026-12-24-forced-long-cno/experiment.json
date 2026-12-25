@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-24-forced-long-cno",
   "title": "forced long cno",
-  "status": "registered",
+  "status": "running",
   "created": "2026-12-24T14:06:52+00:00",
   "question": "Can a CNO trained with only a zero-mean constraint and progressively longer rollouts meet the existing joint validation criteria?",
   "hypothesis": "Allowing direct low-shell corrections while retaining mean conservation and extending training to 120-step BPTT improves long-horizon spectral fidelity without sacrificing short-term transfer.",
