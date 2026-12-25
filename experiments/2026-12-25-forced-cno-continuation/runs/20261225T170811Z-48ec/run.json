@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "run_id": "20261225T170811Z-48ec",
+  "experiment": "2026-12-25-forced-cno-continuation",
+  "status": "failed",
+  "backend": {
+    "kind": "local",
+    "job_id": null
+  },
+  "command": [
+    "timeout",
+    "-k",
+    "10",
+    "2280",
+    "uv",
+    "run",
+    "--locked",
+    "--no-sync",
+    "python",
+    "-m",
+    "tesseract_hybrid_closure.forced_diagnostics",
+    "--config",
+    "outputs/2026-12-25-forced-cno-continuation/20261225T074851Z-e958/validation.json",
+    "--case",
+    "nominal",
+    "a050",
+    "k8",
+    "long",
+    "--arms",
+    "cno_hp0",
+    "--workers",
+    "2",
+    "--cache",
+    "artifacts/forced-validation-dns",
+    "--cnn",
+    "outputs/2026-12-23-forced-mixed-hp12/20261223T131753Z-2ecd/cnn.npz",
+    "--cno",
+    "outputs/2026-12-25-forced-cno-continuation/20261225T074851Z-e958/cno.npz"
+  ],
+  "cwd": ".",
+  "started": "2026-12-25T17:08:11+00:00",
+  "ended": "2026-12-25T17:46:12+00:00",
+  "duration_s": 2281.094,
+  "exit_code": 124,
+  "git": {
+    "commit": "1297cba092bb0f777381b866fb0d96376a2bfc40",
+    "branch": "research/mixed-window-closure",
+    "dirty": false,
+    "diff_sha256": null,
+    "untracked": []
+  },
+  "config": {
+    "path": "outputs/2026-12-25-forced-cno-continuation/20261225T074851Z-e958/validation.json",
+    "sha256": "34edb46456b8effda907e6c7ecebed2c4b654af56c6d6feaae5413a7fdba13fd",
+    "copy": "experiments/2026-12-25-forced-cno-continuation/runs/20261225T170811Z-48ec/config.json"
+  },
+  "seeds": [],
+  "data": [
+    {
+      "path": "outputs/2026-12-25-forced-cno-continuation/20261225T074851Z-e958/cno.npz",
+      "version": null,
+      "exists": true,
+      "size_bytes": 3379928,
+      "sha256": "e4a61a895ee2194202013eb30ab2b73120ba0d206ac54a73d4e5a8eca4bac9e1"
+    },
+    {
+      "path": "outputs/2026-12-23-forced-mixed-hp12/20261223T131753Z-2ecd/cnn.npz",
+      "version": null,
+      "exists": true,
+      "size_bytes": 3292184,
+      "sha256": "3a06ce5eab24ee014216abc9641b9907809f51bd588fdf184e6033a2bd8ff8bc"
+    }
+  ],
+  "env": {
+    "host": "Mac",
+    "platform": "macOS-27.3.1-arm64-arm-64bit-Mach-O",
+    "exp_python": "3.13.11",
+    "uv_lock_sha256": "3d05fde90a074bfeb80f4be95ca81e634d48ad007c754a20dce77e8e3fd44812",
+    "gpus": [],
+    "slurm_job_id": null
+  },
+  "output_dir": "outputs/2026-12-25-forced-cno-continuation/20261225T170811Z-48ec",
+  "metrics": null,
+  "note": null
+}

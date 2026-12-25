@@ -1,5 +1,5 @@
 # Last session · 2026-12-25
 
-[Long CNO validation](docs/FORCED_LONG_CNO.md) is complete on research/mixed-window-closure. Primary evaluation 20261225T053723Z-6319 and scoring 20261225T061359Z-eb5b passed all 5,000-step criteria but failed nominal and half-amplitude short forecasts. Both diagnostic checkpoints also failed the joint rule. The report links the registration, all run IDs and replay instructions.
+[Epoch 10 continuation](docs/FORCED_CONTINUATION.md) trained all 1,232 additional updates. 120-step matched validation MSE fell 23.3%. Nominal and half-amplitude short cases still fail. No jobs running. Keep test seeds sealed.
 
-No runs are in flight. The four-hour pilot is closed. Keep forced test seeds 31008–31031 sealed. Retain the frozen filtered CNO for short forecasts. Next, examine the saved error decompositions to distinguish amplitude and phase errors before agreeing any new training.
+Tracker 2026-12-25-forced-cno-continuation has two timeout records. Training 20261225T074851Z-e958 saved verified weights, validation.json and update_1232/state.pkl under its local output directory. Evaluation 20261225T170811Z-48ec saved three short cases and long/seeds/10016.json through 10021.json. The 10-hour budget has only 99.1 s left. Await approval for up to 15 extra minutes to evaluate long seeds 10022 and 10023 with the same hashes and DNS, pair all eight and score with forced_mixed_gate. No partial long verdict.

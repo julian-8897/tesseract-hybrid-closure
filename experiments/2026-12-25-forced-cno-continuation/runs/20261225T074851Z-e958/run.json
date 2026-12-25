@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "run_id": "20261225T074851Z-e958",
+  "experiment": "2026-12-25-forced-cno-continuation",
+  "status": "failed",
+  "backend": {
+    "kind": "local",
+    "job_id": null
+  },
+  "command": [
+    "timeout",
+    "-k",
+    "10",
+    "33224",
+    "uv",
+    "run",
+    "--locked",
+    "--no-sync",
+    "python",
+    "-m",
+    "tesseract_hybrid_closure.forced_continuation",
+    "--config",
+    "configs/forced-long-epoch-3.json",
+    "--parent",
+    "outputs/2026-12-24-forced-long-cno/20261224T140809Z-65ed/epoch_3/cno.npz"
+  ],
+  "cwd": ".",
+  "started": "2026-12-25T07:48:51+00:00",
+  "ended": "2026-12-25T17:07:55+00:00",
+  "duration_s": 33544.564,
+  "exit_code": 124,
+  "git": {
+    "commit": "1297cba092bb0f777381b866fb0d96376a2bfc40",
+    "branch": "research/mixed-window-closure",
+    "dirty": false,
+    "diff_sha256": null,
+    "untracked": []
+  },
+  "config": {
+    "path": "configs/forced-long-epoch-3.json",
+    "sha256": "03cd7b28f440b6c85a2afcdb88ba03bd8539766e8e5ddeacf8acf2c521df41dc",
+    "copy": "experiments/2026-12-25-forced-cno-continuation/runs/20261225T074851Z-e958/config.json"
+  },
+  "seeds": [],
+  "data": [
+    {
+      "path": "outputs/2026-12-24-forced-long-cno/20261224T140809Z-65ed/epoch_3/cno.npz",
+      "version": null,
+      "exists": true,
+      "size_bytes": 3379928,
+      "sha256": "89b3a22876528ee71ac3c41bd2b525ec205e961afdf4f446c8fc8f18bcb7fc8f"
+    }
+  ],
+  "env": {
+    "host": "Mac",
+    "platform": "macOS-27.3.1-arm64-arm-64bit-Mach-O",
+    "exp_python": "3.13.11",
+    "uv_lock_sha256": "3d05fde90a074bfeb80f4be95ca81e634d48ad007c754a20dce77e8e3fd44812",
+    "gpus": [],
+    "slurm_job_id": null
+  },
+  "output_dir": "outputs/2026-12-25-forced-cno-continuation/20261225T074851Z-e958",
+  "metrics": {
+    "updates": 1232,
+    "train_30": 0.03293435648083687,
+    "validation_30": 0.03540023975074291,
+    "gap_30": 0.002465883269906044,
+    "train_60": 0.09989321231842041,
+    "validation_60": 0.1054983027279377,
+    "gap_60": 0.005605090409517288,
+    "train_120": 0.25519173592329025,
+    "validation_120": 0.26739801466464996,
+    "gap_120": 0.01220627874135971
+  },
+  "note": null
+}
