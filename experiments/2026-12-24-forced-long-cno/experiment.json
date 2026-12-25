@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-24-forced-long-cno",
   "title": "forced long cno",
-  "status": "running",
+  "status": "complete",
   "created": "2026-12-24T14:06:52+00:00",
   "question": "Can a CNO trained with only a zero-mean constraint and progressively longer rollouts meet the existing joint validation criteria?",
   "hypothesis": "Allowing direct low-shell corrections while retaining mean conservation and extending training to 120-step BPTT improves long-horizon spectral fidelity without sacrificing short-term transfer.",
@@ -12,5 +12,9 @@
   "linear": [],
   "parent": "2026-12-23-forced-mixed-hp12",
   "tags": [],
-  "verdict": null
+  "verdict": {
+    "status": "complete",
+    "text": "Epoch 3 passed all long criteria at 5000 steps on validation seeds 10016\u201310023. Median shell 1\u201321 distance 0.2491 vs 0.5092 frozen filtered CNO (8/8 wins), energy/DNS 0.914 and enstrophy/DNS 1.002. Joint rule failed. Large-scale NMSE rose 56.6% nominal and 48.1% at half amplitude, falling 5.6% at mode 8. All rollouts finite. Neither diagnostic epoch passed. No test access.",
+    "date": "2026-12-25T07:27:24+00:00"
+  }
 }
