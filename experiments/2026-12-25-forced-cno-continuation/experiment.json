@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-25-forced-cno-continuation",
   "title": "forced cno continuation",
-  "status": "registered",
+  "status": "running",
   "created": "2026-12-25T07:44:02+00:00",
   "question": "Does continuing the epoch 3 CNO through epoch 10 improve matched-window validation loss and pass the joint physical criteria?",
   "hypothesis": "Additional 120-step training can reduce validation MSE and preserve the resolved spectrum. A growing validation minus training gap would suggest overfitting.",
