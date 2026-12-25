@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "2026-12-25-forced-cno-continuation",
+  "title": "forced cno continuation",
+  "status": "registered",
+  "created": "2026-12-25T07:44:02+00:00",
+  "question": "Does continuing the epoch 3 CNO through epoch 10 improve matched-window validation loss and pass the joint physical criteria?",
+  "hypothesis": "Additional 120-step training can reduce validation MSE and preserve the resolved spectrum. A growing validation minus training gap would suggest overfitting.",
+  "protocol": "Start from 65ed epoch 3 weights pinned in configs/forced-long-epoch-3.json. Reset Adam once at 1e-4. Seven identical passes over seeds 800-975 in order, hp0, unroll 120, unchanged nominal two-substep DNS, even start 250 odd 4500. Save Adam and weights every 88 updates. At baseline and every 88 updates compare frozen 30/60/120-step prefix vorticity MSE on train 800-807 and validation 10016-10023 with identical parity windows. Report per-seed values and medians, validation minus train. No checkpoint selection. Evaluate only epoch 10 with the parent nominal, a050, k8 and 5000-step cases, validation 10016-10023, two workers and identical archived controls. No test access.",
+  "decision_rule": "Parent joint rule unchanged. All finite, long median shell 1-21 distance at most 90% of frozen hp12 with at least 6/8 wins, energy and enstrophy ratios each in [0.9,1.1], each short median large NMSE at most 105% of frozen. Matched MSE curves diagnostic only.",
+  "budget": "36000 aggregate Mac mini seconds including failures, smoke and scoring. Serial runs. No cluster or paid services.",
+  "linear": [],
+  "parent": "2026-12-24-forced-long-cno",
+  "tags": [],
+  "verdict": null
+}

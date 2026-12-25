@@ -343,3 +343,23 @@ def test_long_cno_schedule_and_adam_continuity(monkeypatch):
             value = optax.apply_updates(value, update)
         np.testing.assert_allclose(params, value, atol=1e-7, rtol=0)
     assert len(snapshots) == 3
+
+    # Splitting one pass for frozen probes must preserve both seed order and Adam.
+    split = {"cno": initial}
+    states = {"cno": optimiser.init(initial)}
+    whole = split.copy()
+    forced_operator_test.train_pair(
+        whole, closures, window=window, epochs=(((120, 4),),)
+    )
+    for start in (800, 802):
+        rows = forced_operator_test.train_pair(
+            split,
+            closures,
+            window=window,
+            first_seed=start,
+            states=states,
+            epochs=(((120, 2),),),
+        )
+        assert [row["seed"] for row in rows] == [start, start + 1]
+    np.testing.assert_array_equal(whole["cno"], split["cno"])
+    assert int(states["cno"][0].count) == 4
