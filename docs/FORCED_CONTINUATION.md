@@ -3,7 +3,8 @@
 Continuing from [epoch 3](FORCED_LONG_CNO.md) reduced matched validation error
 at every measured horizon. The 120-step gap more than halved. There is no
 clear sign of overfitting on these eight windows. Two short forecasts still
-exceeded the registered error limits, so epoch 10 cannot pass the joint rule.
+exceeded the registered error limits and late enstrophy exceeded the ceiling.
+Epoch 10 failed the joint rule.
 
 ![Matched loss trajectories](results/cno-continuation/learning.png)
 
@@ -42,6 +43,30 @@ Each case allows at most 5% regression. Separately, nominal MSE over the first
 and uses one DNS substep. The probes start later and use two. The difference
 cannot be attributed to starting time alone.
 
+## What survived 5,000 steps?
+
+All eight paired runs stayed finite. Over steps 4,501–5,000, epoch 10
+reduced median shell 1–21 enstrophy spectrum distance by 42.6% against
+the frozen filtered CNO and won on every seed. The registered rule requires
+at least 10% and six wins. The energy ratio passed. The enstrophy ratio
+exceeded the upper bound of 1.10 by 0.00135. The narrow miss alone cannot
+establish a systematic bias across training initialisations.
+
+| Model | Spectrum distance ↓ | Energy / DNS | Enstrophy / DNS | Large-scale NMSE ↓ |
+|---|---:|---:|---:|---:|
+| Frozen filtered CNO | 0.50916 | 1.01028 | 1.10026 | 1.85098 |
+| Dynamic Smagorinsky | 0.29016 | 0.89357 | 0.88832 | 1.71214 |
+| Mixed filtered CNN | 0.51246 | 1.01838 | 1.02619 | 1.71193 |
+| Mixed filtered CNO | 0.34543 | 0.94815 | 0.87210 | 1.74843 |
+| Epoch 3 | 0.24910 | 0.91358 | 1.00192 | 1.83077 |
+| Epoch 10 | 0.29246 | 0.93744 | 1.10135 | 1.87626 |
+
+Spectrum distance rose 17.4% from epoch 3 despite lower matched-window
+loss. The separate diagnostic for shells 22–32 improved from 20.4% to
+53.8% of DNS enstrophy. The model still underrepresents those small scales
+while total enstrophy is high. Only epochs 3 and 10 bracket the continuation
+on this evaluation, so the results do not locate an optimal stopping point.
+
 ## Provenance
 
 [Registration and commands](../experiments/2026-12-25-forced-cno-continuation/)
@@ -60,6 +85,23 @@ at update 1,232 exactly. The final probe matches the recorded metrics.
 Validation 20261225T170811Z-48ec at 1297cba timed out (124) after the three
 short cases and long seeds 10016–10021. The evaluation used the epoch 10
 weights checked against validation.json. No test seeds were accessed.
-The three runs consumed 35,900.900 of 36,000 seconds. The 5,000-step
-comparison is incomplete. No six-seed aggregate substitutes for the eight
-registered pairs.
+The first three runs consumed 35,900.900 of 36,000 seconds.
+
+With an additional 900 seconds approved for validation, run
+20261225T183124Z-2575 evaluated only long seeds 10022 and 10023.
+Run 20261225T183858Z-8c26 combined these with the six completed long
+seeds and all three original short cases. Both ran at clean 86d5a75 and
+used 449.534 seconds combined. Scoring checked all eight seed identities,
+checkpoint digests and paired DNS references. Replaying the
+[compact inputs](results/long-cno/epoch-10) reproduced all gate metrics
+exactly. Use the following command from the repository root.
+
+```sh
+base=docs/results/mixed-hp12
+out=$(mktemp -d)
+EXP_OUT="$out" uv run --locked python -m tesseract_hybrid_closure.forced_mixed_gate \
+  --candidate docs/results/long-cno/epoch-10 \
+  --short-baseline "$base/baseline" --long-baseline "$base/baseline" \
+  --previous-candidate "$base/candidate"
+cat "$out/metrics.json"
+```

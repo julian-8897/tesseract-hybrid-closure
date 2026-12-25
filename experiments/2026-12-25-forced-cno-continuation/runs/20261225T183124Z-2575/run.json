@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "run_id": "20261225T183124Z-2575",
+  "experiment": "2026-12-25-forced-cno-continuation",
+  "status": "succeeded",
+  "backend": {
+    "kind": "local",
+    "job_id": null
+  },
+  "command": [
+    "timeout",
+    "-k",
+    "10",
+    "820",
+    "uv",
+    "run",
+    "--locked",
+    "--no-sync",
+    "python",
+    "-m",
+    "tesseract_hybrid_closure.forced_diagnostics",
+    "--config",
+    "/var/folders/hz/fhxyyyt571bgh4yk5864yvm80000gn/T/tmp.5N2kJr8him/recovery.json",
+    "--case",
+    "long",
+    "--arms",
+    "cno_hp0",
+    "--workers",
+    "2",
+    "--cache",
+    "artifacts/forced-validation-dns",
+    "--cnn",
+    "outputs/2026-12-23-forced-mixed-hp12/20261223T131753Z-2ecd/cnn.npz",
+    "--cno",
+    "outputs/2026-12-25-forced-cno-continuation/20261225T074851Z-e958/cno.npz"
+  ],
+  "cwd": ".",
+  "started": "2026-12-25T18:31:24+00:00",
+  "ended": "2026-12-25T18:38:51+00:00",
+  "duration_s": 447.475,
+  "exit_code": 0,
+  "git": {
+    "commit": "86d5a757a6d261f3a1843d74dbe72ce4a21b51f2",
+    "branch": "research/mixed-window-closure",
+    "dirty": false,
+    "diff_sha256": null,
+    "untracked": []
+  },
+  "config": {
+    "path": "/private/var/folders/hz/fhxyyyt571bgh4yk5864yvm80000gn/T/tmp.5N2kJr8him/recovery.json",
+    "sha256": "3f30ae37d60285087c5a572b792ff7acf400d723c740c8ede298670019e1ff32",
+    "copy": "experiments/2026-12-25-forced-cno-continuation/runs/20261225T183124Z-2575/config.json"
+  },
+  "seeds": [],
+  "data": [
+    {
+      "path": "outputs/2026-12-25-forced-cno-continuation/20261225T074851Z-e958/cno.npz",
+      "version": null,
+      "exists": true,
+      "size_bytes": 3379928,
+      "sha256": "e4a61a895ee2194202013eb30ab2b73120ba0d206ac54a73d4e5a8eca4bac9e1"
+    },
+    {
+      "path": "outputs/2026-12-23-forced-mixed-hp12/20261223T131753Z-2ecd/cnn.npz",
+      "version": null,
+      "exists": true,
+      "size_bytes": 3292184,
+      "sha256": "3a06ce5eab24ee014216abc9641b9907809f51bd588fdf184e6033a2bd8ff8bc"
+    }
+  ],
+  "env": {
+    "host": "Mac",
+    "platform": "macOS-27.3.1-arm64-arm-64bit-Mach-O",
+    "exp_python": "3.13.11",
+    "uv_lock_sha256": "3d05fde90a074bfeb80f4be95ca81e634d48ad007c754a20dce77e8e3fd44812",
+    "gpus": [],
+    "slurm_job_id": null
+  },
+  "output_dir": "outputs/2026-12-25-forced-cno-continuation/20261225T183124Z-2575",
+  "metrics": {
+    "long_seed_count": 2,
+    "long_cno_hp0_finite_count": 2,
+    "long_cno_hp0_median_final_enstrophy_log_distance": 0.5304971600959127,
+    "long_cno_hp0_median_final_forced_shell_log_error": 0.4859992757666963,
+    "long_cno_hp0_median_final_high_nmse": 1.4201822031074591,
+    "long_cno_hp0_median_final_large_nmse": 1.6514377323158076,
+    "long_cno_hp0_median_final_total_nmse": 1.6656614522363808,
+    "long_cno_hp0_median_high_shell_nmse": 0.5649693209161257,
+    "long_cno_hp0_median_late_enstrophy_log_distance": 0.38848755416814473,
+    "long_cno_hp0_median_mse_30": 0.1115851141512394,
+    "long_cno_hp0_median_prefix_large_nmse": 0.02011803165693296,
+    "long_cno_hp0_median_prefix_total_nmse": 0.1519738407209908,
+    "long_cno_hp0_median_max_abs_mean_vorticity": 9.561884475317584e-07,
+    "long_cno_hp0_median_final_energy_ratio": 0.9026905794645762,
+    "long_cno_hp0_median_final_enstrophy_ratio": 1.1292547968315105,
+    "long_cno_hp0_median_final_large_enstrophy_ratio": 1.1554625679894586,
+    "long_cno_hp0_median_final_high_enstrophy_ratio": 0.4340149284545405,
+    "long_cno_hp0_median_final_wasserstein_1": 0.47633093527199344,
+    "long_cno_hp0_median_large_phase_fraction_251_500": 0.40925924467585156,
+    "long_cno_hp0_median_large_amp_nmse_251_500": 0.013994921483311286,
+    "long_cno_hp0_median_large_phase_nmse_251_500": 0.00967836647000725
+  },
+  "note": "Approved 900 additional Mac mini seconds including scoring. Only missing long seeds 10022 and 10023."
+}

@@ -1,5 +1,5 @@
 # Last session · 2026-12-25
 
-[Epoch 10 continuation](docs/FORCED_CONTINUATION.md) trained all 1,232 additional updates. 120-step matched validation MSE fell 23.3%. Nominal and half-amplitude short cases still fail. No jobs running. Keep test seeds sealed.
+[Epoch 10 validation](docs/FORCED_CONTINUATION.md) is complete. Recovery 20261225T183124Z-2575 and scoring 20261225T183858Z-8c26 used 449.534 s of the approved 900 extra seconds. Both original timeout records remain intact. No jobs are running. No further training or test access authorised.
 
-Tracker 2026-12-25-forced-cno-continuation has two timeout records. Training 20261225T074851Z-e958 saved verified weights, validation.json and update_1232/state.pkl under its local output directory. Evaluation 20261225T170811Z-48ec saved three short cases and long/seeds/10016.json through 10021.json. The 10-hour budget has only 99.1 s left. Await approval for up to 15 extra minutes to evaluate long seeds 10022 and 10023 with the same hashes and DNS, pair all eight and score with forced_mixed_gate. No partial long verdict.
+Matched validation MSE fell 23.3% at 120 steps, but 5,000-step spectrum distance rose 17.4% vs epoch 3. The enstrophy ratio (1.10135), nominal and half-amplitude checks failed. Retain the frozen filtered control for short forecasts. Before deciding on more training, examine the saved spectra by shell to localise excess enstrophy. Keep forced test seeds sealed.

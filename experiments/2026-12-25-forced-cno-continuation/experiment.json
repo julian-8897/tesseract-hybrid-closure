@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-25-forced-cno-continuation",
   "title": "forced cno continuation",
-  "status": "running",
+  "status": "complete",
   "created": "2026-12-25T07:44:02+00:00",
   "question": "Does continuing the epoch 3 CNO through epoch 10 improve matched-window validation loss and pass the joint physical criteria?",
   "hypothesis": "Additional 120-step training can reduce validation MSE and preserve the resolved spectrum. A growing validation minus training gap would suggest overfitting.",
@@ -12,5 +12,9 @@
   "linear": [],
   "parent": "2026-12-24-forced-long-cno",
   "tags": [],
-  "verdict": null
+  "verdict": {
+    "status": "complete",
+    "text": "Epoch 10 failed the joint rule. Validation 120-step MSE fell 23.3% vs epoch 3 but 5000-step shell 1\u201321 distance rose 17.4% to 0.29246. All finite, 8/8 spectrum wins vs frozen hp12, energy ratio 0.93744, enstrophy 1.10135 above 1.10. Nominal and half-amplitude short forecasts failed. Runs 2575 and 8c26 used 449.534 s of the approved 900 s validation extension after the original timeout records. No test access.",
+    "date": "2026-12-25T18:39:35+00:00"
+  }
 }

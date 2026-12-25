@@ -1,0 +1,87 @@
+{
+  "seeds": [
+    10016,
+    10017,
+    10018,
+    10019,
+    10020,
+    10021,
+    10022,
+    10023
+  ],
+  "checkpoints_sha256": {
+    "cnn": "3a06ce5eab24ee014216abc9641b9907809f51bd588fdf184e6033a2bd8ff8bc",
+    "cno": "e4a61a895ee2194202013eb30ab2b73120ba0d206ac54a73d4e5a8eca4bac9e1"
+  },
+  "cases": {
+    "nominal": {
+      "steps": 500,
+      "sample_stride": 25
+    },
+    "a050": {
+      "amplitude": 0.5,
+      "steps": 500,
+      "sample_stride": 25
+    },
+    "k8": {
+      "mode": 8,
+      "steps": 500,
+      "sample_stride": 25
+    },
+    "long": {
+      "steps": 5000,
+      "dns_substeps": 2,
+      "sample_stride": 100
+    }
+  },
+  "arms": {
+    "no_closure": {
+      "base": "no_closure"
+    },
+    "dynamic": {
+      "base": "dynamic"
+    },
+    "cnn": {
+      "base": "cnn"
+    },
+    "cnn_hp0": {
+      "base": "cnn",
+      "high_pass": 0
+    },
+    "cnn_hp4": {
+      "base": "cnn",
+      "high_pass": 4
+    },
+    "cnn_hp8": {
+      "base": "cnn",
+      "high_pass": 8
+    },
+    "cnn_hp12": {
+      "base": "cnn",
+      "high_pass": 12
+    },
+    "cno": {
+      "base": "cno"
+    },
+    "cno_hp0": {
+      "base": "cno",
+      "high_pass": 0
+    },
+    "cno_hp4": {
+      "base": "cno",
+      "high_pass": 4
+    },
+    "cno_hp8": {
+      "base": "cno",
+      "high_pass": 8
+    },
+    "cno_hp12": {
+      "base": "cno",
+      "high_pass": 12
+    },
+    "cno_hp16": {
+      "base": "cno",
+      "high_pass": 16
+    }
+  }
+}
