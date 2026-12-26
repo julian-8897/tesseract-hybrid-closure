@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-26-forced-spectral-adapters",
   "title": "forced spectral adapters",
-  "status": "registered",
+  "status": "running",
   "created": "2026-12-26T09:08:36+00:00",
   "question": "Do learned shell gains, state-dependent gains or an FNO residual on frozen epoch 10 improve the validation trade-off?",
   "hypothesis": "State-dependent gains may avoid the energy deficit seen when suppressing both shells. An FNO residual could help if mixing across modes matters.",
