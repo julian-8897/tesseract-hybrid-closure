@@ -20,6 +20,7 @@ import numpy as np
 from .baselines import dynamic_smagorinsky_tendency, smagorinsky_rollout
 from .checkpointing import validate_sha256_digest
 from .constants import COARSE_NUM_POINTS, DOMAIN_EXTENT, VALIDATION_SEED_RANGE
+from .forced_adapters import ADAPTERS, load_adapters
 from .forced_cache import cached_references
 from .forced_flow import ForcedVorticityStepper, KolmogorovForcing
 from .forced_metrics import score, summarise
@@ -78,7 +79,7 @@ class Arm:
     notch56: bool = False
 
     def __post_init__(self) -> None:
-        if self.base not in {"no_closure", "dynamic", "cnn", "cno"}:
+        if self.base not in {"no_closure", "dynamic", "cnn", "cno", *ADAPTERS}:
             raise ValueError(f"unsupported base arm: {self.base!r}")
         if type(self.notch56) is not bool or (
             self.notch56 and (self.base != "cno" or self.high_pass != 0)
@@ -430,10 +431,17 @@ def evaluate_seeds(
     solver,
     dns,
     checkpoints,
+    adapter_dir: Path | None = None,
     cache_dir: Path,
     progress: Path,
 ) -> list[dict]:
     params, closures = load_models(*checkpoints)
+    if any(arm.base in ADAPTERS for arm in arms.values()):
+        if adapter_dir is None:
+            raise ValueError("Adapter evaluation requires --adapter-dir")
+        params, closures = load_adapters(
+            adapter_dir, params["cno"], closures["cno"], checkpoints[2]
+        )
     stepper = ForcedVorticityStepper(solver, forcing)
     generate = cached_references(
         cache_dir, dns, forcing, case.steps, substeps=case.dns_substeps
@@ -577,6 +585,7 @@ def run_case(
         forcing=forcing,
         solver=solver,
         dns=dns,
+        adapter_dir=getattr(args, "adapter_dir", None),
         checkpoints=(args.cnn, args.cno, plan["checkpoints_sha256"]),
         cache_dir=args.cache,
         progress=progress,
@@ -624,6 +633,7 @@ def main() -> None:
     parser.add_argument("--arms", nargs="+", default=None)
     parser.add_argument("--cnn", type=Path, required=True)
     parser.add_argument("--cno", type=Path, required=True)
+    parser.add_argument("--adapter-dir", type=Path)
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument(
         "--workers", type=int, default=1, help="independent seed processes per case"

@@ -328,3 +328,33 @@ def test_mixed_gate_rejects_checkpoint_changes_between_cases(mixed_gate_inputs, 
     path.write_text(json.dumps(report))
     with pytest.raises(ValueError, match=f"{source} checkpoint digests differ"):
         compare(*mixed_gate_inputs)
+
+
+def test_frozen_adapters_start_at_hp0_and_preserve_corner_modes():
+    from tesseract_hybrid_closure.forced_adapters import build_adapters
+
+    def base(weight, omega):
+        return weight * omega
+
+    x = jnp.asarray(
+        np.random.default_rng(42).standard_normal((1, 64, 64)), dtype=jnp.float32
+    )
+    params, closures = build_adapters(jnp.float32(1), base)
+    freq = np.fft.fftfreq(64) * 64
+    shell = np.rint(np.hypot(freq[:, None], freq[None, :]))
+    for name, fn in closures.items():
+        p = params[name]
+        np.testing.assert_array_equal(fn(p, x), high_pass_tendency(x, 0))
+        y = fn(p + 0.01, x)
+        assert y.shape == x.shape and y.dtype == x.dtype and np.isfinite(y).all()
+        assert abs(float(y.mean())) < 1e-6
+        spec = radial_spectra(np.asarray(y)).enstrophy[0]
+        raw = radial_spectra(np.asarray(x)).enstrophy[0]
+        np.testing.assert_allclose(spec[33:], raw[33:], rtol=1e-5, atol=1e-7)
+        assert not np.array_equal(y, fn(p, x))
+    selected = closures["static"](params["static"].at[4].set(-1), x)
+    reference = np.fft.fft2(np.asarray(x, dtype=float))
+    reference[:, (shell == 0) | (shell == 5)] = 0
+    np.testing.assert_allclose(
+        selected, np.fft.ifft2(reference).real, rtol=1e-6, atol=1e-6
+    )

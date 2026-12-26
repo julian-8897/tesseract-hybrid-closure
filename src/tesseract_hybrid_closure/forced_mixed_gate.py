@@ -163,11 +163,14 @@ def compare(
     *,
     previous_candidate: Path | None = None,
     notch56: bool = False,
+    adapter: str | None = None,
 ) -> tuple[dict, dict]:
     """Return the per-seed comparison and flat tracker metrics."""
     candidate_arms = LONG_CANDIDATE if previous_candidate is not None else CANDIDATES
     if notch56:
         candidate_arms = NOTCH
+    if adapter:
+        candidate_arms = {adapter: adapter}
     sources = {"candidate": str(candidate)}
     if previous_candidate is not None:
         sources["previous_candidate"] = str(previous_candidate)
@@ -257,6 +260,8 @@ def compare(
     primary = LONG_CNO if previous_candidate is not None else "mixed_cno_hp12"
     if notch56:
         primary = "cno_notch56"
+    if adapter:
+        primary = adapter
     passed = decisions[primary]["passed"]
     metrics["gate_passed"] = int(passed)
     for name, decision in decisions.items():
@@ -286,11 +291,14 @@ def export_diagnostics(
     candidate: bool = False,
     long_cno: bool = False,
     notch56: bool = False,
+    adapter: str | None = None,
 ) -> None:
     """Archive only the fields needed to replay the comparison."""
     arms = LONG_CANDIDATE if long_cno else CANDIDATES if candidate else CONTROLS
     if notch56:
         arms = NOTCH
+    if adapter:
+        arms = {adapter: adapter}
     paths = {case: output / case / "diagnostics.json" for case in CASES}
     for path in paths.values():
         if path.exists():
@@ -375,7 +383,9 @@ def main() -> None:
         type=Path,
         help="archived mixed-window comparisons when scoring a single CNO hp0 epoch",
     )
-    parser.add_argument("--notch56", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--notch56", action="store_true")
+    mode.add_argument("--adapter", choices=("static", "adaptive", "residual"))
     parser.add_argument("--archive-candidate", type=Path)
     args = parser.parse_args()
     output = Path(os.environ["EXP_OUT"])
@@ -385,6 +395,7 @@ def main() -> None:
         args.long_baseline,
         previous_candidate=args.previous_candidate,
         notch56=args.notch56,
+        adapter=args.adapter,
     )
     comparison_path, metrics_path = output / "comparison.json", output / "metrics.json"
     for path in (comparison_path, metrics_path):
@@ -398,6 +409,7 @@ def main() -> None:
             candidate=True,
             long_cno=args.previous_candidate is not None,
             notch56=args.notch56,
+            adapter=args.adapter,
         )
     _write_json(comparison_path, report)
     _write_json(metrics_path, metrics)

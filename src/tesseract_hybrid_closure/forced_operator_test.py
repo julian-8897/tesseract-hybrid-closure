@@ -53,6 +53,7 @@ def train_pair(
     window: Callable[[int], jax.Array] | None = None,
     max_updates: int | None = None,
     first_seed: int = FIRST_TRAIN_SEED,
+    learning_rate: float = LEARNING_RATE,
     states: dict[str, optax.OptState] | None = None,
     epochs: tuple[tuple[tuple[int, int], ...], ...] = (
         tuple(zip(UNROLL_CURRICULUM, STAGE_UPDATES, strict=True)),
@@ -74,7 +75,7 @@ def train_pair(
         def window(seed: int) -> jax.Array:
             return generate(seed).targets[TRAIN_START_STEP - 1 :]
 
-    optimiser = optax.adam(LEARNING_RATE)
+    optimiser = optax.adam(learning_rate)
     if states is None:
         states = {name: optimiser.init(value) for name, value in params.items()}
 
