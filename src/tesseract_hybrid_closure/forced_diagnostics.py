@@ -75,10 +75,15 @@ class DiagnosticCase:
 class Arm:
     base: str
     high_pass: int | None = None
+    notch56: bool = False
 
     def __post_init__(self) -> None:
         if self.base not in {"no_closure", "dynamic", "cnn", "cno"}:
             raise ValueError(f"unsupported base arm: {self.base!r}")
+        if type(self.notch56) is not bool or (
+            self.notch56 and (self.base != "cno" or self.high_pass != 0)
+        ):
+            raise ValueError("notch56 requires a mean-conserving CNO")
         if self.high_pass is not None:
             if self.base not in {"cnn", "cno"}:
                 raise ValueError("high_pass is only valid for learned closures")
@@ -116,12 +121,18 @@ def high_pass_mask(num_points: int, max_zero_shell: int) -> jnp.ndarray:
     return jnp.asarray(shell > max_zero_shell, dtype=jnp.float32)
 
 
-def high_pass_tendency(tendency: jax.Array, max_zero_shell: int) -> jax.Array:
-    """Project a vorticity tendency onto radial shells k > max_zero_shell."""
+def high_pass_tendency(
+    tendency: jax.Array, max_zero_shell: int, *, notch56: bool = False
+) -> jax.Array:
+    """Keep shells above the cutoff, optionally excluding rounded shells 5 and 6."""
     if tendency.ndim != 3 or tendency.shape[1] != tendency.shape[2]:
         raise ValueError(f"expected (1, N, N) tendency, got {tendency.shape}")
     n = tendency.shape[-1]
     mask = high_pass_mask(n, max_zero_shell)
+    if notch56:
+        # Remove the discarded DC component before the float32 FFT to limit roundoff.
+        tendency = tendency - jnp.mean(tendency, axis=(-2, -1), keepdims=True)
+        mask = mask * (1 - high_pass_mask(n, 4) + high_pass_mask(n, 6))
     q_hat = jnp.fft.rfft2(tendency, axes=(-2, -1))
     filtered = jnp.fft.irfft2(q_hat * mask, s=(n, n), axes=(-2, -1))
     return filtered.astype(tendency.dtype)
@@ -382,11 +393,15 @@ def physical_fidelity(
 
 
 def make_arm_rollouts(stepper, closures: dict, arms: dict[str, Arm], steps: int):
-    def learned(closure, cutoff: int | None):
+    def learned(closure, arm: Arm):
         def fn(p, x):
             def run():
                 q = closure(p, x)
-                return q if cutoff is None else high_pass_tendency(q, cutoff)
+                return (
+                    q
+                    if arm.high_pass is None
+                    else high_pass_tendency(q, arm.high_pass, notch56=arm.notch56)
+                )
 
             return jax.lax.cond(jnp.isfinite(x).all(), run, lambda: x)
 
@@ -401,7 +416,7 @@ def make_arm_rollouts(stepper, closures: dict, arms: dict[str, Arm], steps: int)
                 lambda _, x: smagorinsky_rollout(stepper, x, steps, dynamic=True)
             )
         else:
-            rollouts[name] = learned(closures[arm.base], arm.high_pass)
+            rollouts[name] = learned(closures[arm.base], arm)
     return rollouts
 
 
@@ -587,7 +602,10 @@ def run_case(
         "dns": asdict(dns),
         "dns_substeps": case.dns_substeps,
         "steps": case.steps,
-        "arms": {k: asdict(v) for k, v in arms.items()},
+        "arms": {
+            k: (asdict(v) if v.notch56 else dict(base=v.base, high_pass=v.high_pass))
+            for k, v in arms.items()
+        },
         "checkpoints_sha256": plan["checkpoints_sha256"],
         "per_seed": rows,
         "metrics": metrics,

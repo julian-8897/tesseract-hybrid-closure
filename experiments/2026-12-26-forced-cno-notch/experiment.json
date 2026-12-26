@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "2026-12-26-forced-cno-notch",
+  "title": "forced cno notch",
+  "status": "registered",
+  "created": "2026-12-26T06:33:53+00:00",
+  "question": "Does suppressing only the learned epoch 10 correction in rounded shells 5 and 6 reduce the late enstrophy excess and preserve forecast fidelity?",
+  "hypothesis": "On late shared DNS states epoch 10 injects too much enstrophy in shells 5 and 6. Removing these two corrections may bring total enstrophy closer to DNS. Feedback could offset the direct change.",
+  "protocol": "Single frozen epoch 10 e958 CNO. Retain hp0 mean removal, also zero only rounded radial shells 5 and 6 of learned tendency before each explicit step. No change to solver state. Identical parent validation settings, seeds 10016\u201310023, nominal, a050, k8 and long. Pair with archived epoch 10 on matching DNS and evaluate against original controls. Compare long enstrophy ratios and spectral redistribution descriptively. Exploratory, same validation seeds informed intervention. No training or test.",
+  "decision_rule": "Unchanged joint rule: all finite, median final 500 steps of 5000 shell 1\u201321 spectrum distance at most 90% of frozen hp12 with at least six paired wins, both energy and enstrophy ratios 0.90 to 1.10 inclusive, each short median large NMSE at most 105% of frozen hp12.",
+  "budget": "4500 aggregate Mac mini seconds including validation, failures and scoring. Two evaluation workers. No cluster or paid services.",
+  "linear": [],
+  "parent": "2026-12-25-forced-cno-continuation",
+  "tags": [],
+  "verdict": null
+}

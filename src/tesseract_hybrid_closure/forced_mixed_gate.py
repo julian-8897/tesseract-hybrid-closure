@@ -19,6 +19,7 @@ CASES = (*SHORT_CASES, "long")
 FROZEN = "frozen_cno_hp12"
 CANDIDATES = {"mixed_cnn_hp12": "cnn_hp12", "mixed_cno_hp12": "cno_hp12"}
 LONG_CNO = "long_cno_hp0"
+NOTCH = {"cno_notch56": "cno_notch56"}
 LONG_CANDIDATE = {LONG_CNO: "cno_hp0"}
 CONTROLS = {FROZEN: "cno_hp12", "dynamic": "dynamic"}
 DISTANCE = "final_enstrophy_log_distance_shells_1_21"
@@ -59,7 +60,10 @@ def _read_case(root: Path, case: str, arms: dict) -> tuple[dict, dict]:
         raise ValueError(f"{path} does not match the validation case {case}")
     for arm in arms.values():
         base, suffix = arm.split("_", 1) if "_" in arm else (arm, None)
-        expected = {"base": base, "high_pass": int(suffix[2:]) if suffix else None}
+        if arm == "cno_notch56":
+            expected = {"base": "cno", "high_pass": 0, "notch56": True}
+        else:
+            expected = {"base": base, "high_pass": int(suffix[2:]) if suffix else None}
         if report["arms"].get(arm) != expected:
             raise ValueError(f"{path} is missing the expected arm {arm}")
 
@@ -158,9 +162,12 @@ def compare(
     long_baseline: Path,
     *,
     previous_candidate: Path | None = None,
+    notch56: bool = False,
 ) -> tuple[dict, dict]:
     """Return the per-seed comparison and flat tracker metrics."""
     candidate_arms = LONG_CANDIDATE if previous_candidate is not None else CANDIDATES
+    if notch56:
+        candidate_arms = NOTCH
     sources = {"candidate": str(candidate)}
     if previous_candidate is not None:
         sources["previous_candidate"] = str(previous_candidate)
@@ -248,6 +255,8 @@ def compare(
     )
     decisions = {name: _decide(name, cases, complete) for name in candidate_arms}
     primary = LONG_CNO if previous_candidate is not None else "mixed_cno_hp12"
+    if notch56:
+        primary = "cno_notch56"
     passed = decisions[primary]["passed"]
     metrics["gate_passed"] = int(passed)
     for name, decision in decisions.items():
@@ -276,9 +285,12 @@ def export_diagnostics(
     *,
     candidate: bool = False,
     long_cno: bool = False,
+    notch56: bool = False,
 ) -> None:
     """Archive only the fields needed to replay the comparison."""
     arms = LONG_CANDIDATE if long_cno else CANDIDATES if candidate else CONTROLS
+    if notch56:
+        arms = NOTCH
     paths = {case: output / case / "diagnostics.json" for case in CASES}
     for path in paths.values():
         if path.exists():
@@ -363,6 +375,7 @@ def main() -> None:
         type=Path,
         help="archived mixed-window comparisons when scoring a single CNO hp0 epoch",
     )
+    parser.add_argument("--notch56", action="store_true")
     parser.add_argument("--archive-candidate", type=Path)
     args = parser.parse_args()
     output = Path(os.environ["EXP_OUT"])
@@ -371,6 +384,7 @@ def main() -> None:
         args.short_baseline,
         args.long_baseline,
         previous_candidate=args.previous_candidate,
+        notch56=args.notch56,
     )
     comparison_path, metrics_path = output / "comparison.json", output / "metrics.json"
     for path in (comparison_path, metrics_path):
@@ -383,6 +397,7 @@ def main() -> None:
             args.archive_candidate,
             candidate=True,
             long_cno=args.previous_candidate is not None,
+            notch56=args.notch56,
         )
     _write_json(comparison_path, report)
     _write_json(metrics_path, metrics)

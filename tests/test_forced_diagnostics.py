@@ -38,6 +38,16 @@ def test_high_pass_tendency_zeros_low_shells_preserves_high_shells_and_is_idempo
     assert spec_hp0[0] < 1e-10
     np.testing.assert_allclose(spec_hp0[1:], spec_raw[1:], rtol=1e-5, atol=1e-6)
 
+    # Suppress only the mean and the two selected radial shells, preserving phase elsewhere.
+    filtered = high_pass_tendency(field, 0, notch56=True)
+    freq = np.fft.fftfreq(64) * 64
+    shells = np.rint(np.hypot(freq[:, None], freq[None, :]))
+    expected = np.fft.fft2(np.asarray(field, dtype=np.float64))
+    expected[:, np.isin(shells, [0, 5, 6])] = 0
+    np.testing.assert_allclose(
+        filtered, np.fft.ifft2(expected).real, atol=1e-6, rtol=1e-6
+    )
+
     # Cutoff 12 zeros shells 0..12 and preserves shells >= 13 exactly.
     hp12 = high_pass_tendency(field, 12)
     spec_hp12 = radial_spectra(np.asarray(hp12)).enstrophy[0]
