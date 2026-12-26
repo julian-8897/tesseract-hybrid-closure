@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-26-forced-cno-notch",
   "title": "forced cno notch",
-  "status": "registered",
+  "status": "complete",
   "created": "2026-12-26T06:33:53+00:00",
   "question": "Does suppressing only the learned epoch 10 correction in rounded shells 5 and 6 reduce the late enstrophy excess and preserve forecast fidelity?",
   "hypothesis": "On late shared DNS states epoch 10 injects too much enstrophy in shells 5 and 6. Removing these two corrections may bring total enstrophy closer to DNS. Feedback could offset the direct change.",
@@ -12,5 +12,9 @@
   "linear": [],
   "parent": "2026-12-25-forced-cno-continuation",
   "tags": [],
-  "verdict": null
+  "verdict": {
+    "status": "complete",
+    "text": "Rejected. All finite. Suppressing learned corrections on shells 5 and 6 changed median enstrophy/DNS from 1.10135 to 0.94835 but only 3/8 seeds moved closer. Energy/DNS 0.84079 failed and only 1/8 improved. Shell 1\u201321 distance 0.28963 won 8/8 vs frozen hp12 and 5/8 vs unchanged epoch 10. Nominal and half-amplitude forecasts failed. No training or test access.",
+    "date": "2026-12-26T07:13:53+00:00"
+  }
 }
