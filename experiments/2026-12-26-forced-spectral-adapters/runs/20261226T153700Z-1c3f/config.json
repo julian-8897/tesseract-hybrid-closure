@@ -1,0 +1,51 @@
+{
+  "seeds": [
+    10016,
+    10017,
+    10018,
+    10019,
+    10020,
+    10021,
+    10022,
+    10023
+  ],
+  "checkpoints_sha256": {
+    "cnn": "3a06ce5eab24ee014216abc9641b9907809f51bd588fdf184e6033a2bd8ff8bc",
+    "cno": "e4a61a895ee2194202013eb30ab2b73120ba0d206ac54a73d4e5a8eca4bac9e1",
+    "static": "fbf023fa590960578b9cc658f2bba8cbb4860d6fd20e78be7a14efec0a1962e2",
+    "adaptive": "b26d939ab695786fb28ebe86a8438485d08bd7ac795df0fd7fbd05dec4293b9c",
+    "residual": "cd78c188ec09a73cc7f8c2370d21e01d3ead96c97f77510bd1c306ed11d03870"
+  },
+  "cases": {
+    "nominal": {
+      "steps": 500,
+      "sample_stride": 25
+    },
+    "a050": {
+      "amplitude": 0.5,
+      "steps": 500,
+      "sample_stride": 25
+    },
+    "k8": {
+      "mode": 8,
+      "steps": 500,
+      "sample_stride": 25
+    },
+    "long": {
+      "steps": 5000,
+      "dns_substeps": 2,
+      "sample_stride": 100
+    }
+  },
+  "arms": {
+    "static": {
+      "base": "static"
+    },
+    "adaptive": {
+      "base": "adaptive"
+    },
+    "residual": {
+      "base": "residual"
+    }
+  }
+}
