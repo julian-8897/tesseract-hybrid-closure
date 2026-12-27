@@ -8,14 +8,13 @@
 [![CI](https://github.com/julian-8897/tesseract-hybrid-closure/actions/workflows/ci.yml/badge.svg)](https://github.com/julian-8897/tesseract-hybrid-closure/actions/workflows/ci.yml)
 [![Interactive walkthrough](https://img.shields.io/badge/Open-interactive%20walkthrough-0072B2)](https://julian-8897.github.io/tesseract-hybrid-closure/)
 
-A PyTorch neural closure corrects a JAX/Exponax spectral Navier–Stokes solver, with reverse-mode gradients composed across two independently served Tesseracts. The repository covers two linked studies:
+A coarse simulation misses small vortices that influence the larger flow. I trained a PyTorch network to correct a JAX/Exponax Navier–Stokes solver by differentiating through the simulation. I also implemented and verified cross-framework gradients between two Docker services using Tesseract.
 
-1. **Decaying 2D turbulence (locked test benchmark):** on 32 held-out trajectories, a-posteriori training through the differentiable solver reduces 500-step rollout vorticity MSE by **71.7%** relative to the solver alone and by **15.7%** relative to a matched a-priori CNN.
-2. **Forced Kolmogorov turbulence.** On eight previously unused test seeds the CNO cut small-scale NMSE by **43.4%** against a matched CNN. Yet it lost all 104 large-scale comparisons in a separate validation sweep. [Removing spurious low-mode corrections](docs/FORCED_FAILURE_DIAGNOSIS.md) reduced large-scale error by a factor of 2.9–3.8 without retraining.
+**On 32 held-out trajectories of decaying turbulence**, the hybrid reduced 500-step vorticity mean squared error by **71.7%** against the coarse solver alone and **15.7%** against a matched CNN trained offline. [See the benchmark](docs/VERIFICATION.md#sealed-test-evaluation).
 
-**Would retraining help further?** On eight validation seeds, [training through a spectral projection on early and late flow states](docs/FORCED_MIXED.md) reduced 5,000-step resolved-spectrum error by **32.2%** against the filtered CNO. The candidate still failed the pre-registered criteria. It undershot enstrophy by 12.8% and lost accuracy in two forcing shifts. [Replay the decision](docs/FORCED_MIXED.md#replay-the-decision) from the tracked spectra without training or downloading weights.
+**Can a model reproduce turbulence statistics while losing track of individual vortices?** In forced flow, a Fourier neural operator improved the median spectrum over long rollouts but made every short forecast worse. [Preserving the parent model’s phase](docs/FORCED_PHASE.md) recovered some forecast accuracy without retraining. Two of three short cases still missed the acceptance threshold.
 
-Originally submitted to Track 3 (Hybrid ML + mechanistic models) of the Tesseract Hackathon 2026 and expanded into a reproducible neural-operator closure evaluation platform (`exp`-tracked experiments, content-checked DNS caching, `512²` spatial refinement checks and causal spectral diagnostics; cf. Frezat et al., 2022; Guan et al., 2022).
+Built for the Tesseract Hackathon 2026, Track 3, and extended as a research project on neural closures.
 
 <p align="center">
   <img src="docs/figures/hero_hybrid_rollout.gif" width="900" alt="Animated comparison of filtered DNS, the hybrid JAX+PyTorch model and the mechanistic solver over a 500-step rollout, with a signed correction map and live cumulative rollout MSE">
@@ -23,7 +22,7 @@ Originally submitted to Track 3 (Hybrid ML + mechanistic models) of the Tesserac
 
 The animation shows locked test seed 20000 over the full 500-step rollout. The top row is the filtered DNS, the hybrid (JAX solver + PyTorch closure) and the mechanistic solver alone, on one shared vorticity scale. The correction map is the signed per-cell error the hybrid removes relative to the solver: blue where the hybrid is closer to DNS, vermillion where the solver is. The card reports the cumulative rollout vorticity MSE for each method and their ratio, and the sparkline traces that MSE over the rollout. Display colour limits use the pooled 98.5th percentile for legibility; clipping is visual only, while the reported rollout vorticity MSE uses every cell and time.
 
-> **Start here.** Open the zero-install [interactive visual walkthrough](https://julian-8897.github.io/tesseract-hybrid-closure/), read the [forced-flow generalisation study](docs/FORCED_GENERALISATION.md) and [causal failure diagnosis](docs/FORCED_FAILURE_DIAGNOSIS.md), or read the four-page decaying-flow [technical writeup](docs/TECHNICAL_WRITEUP.pdf). Every reported experimental result is recomputable from tracked records in `docs/results/` and `experiments/`. To verify locally (~1 min, no Docker):
+> **Start here.** Open the zero-install [interactive visual walkthrough](https://julian-8897.github.io/tesseract-hybrid-closure/), read the [forced-flow generalisation study](docs/FORCED_GENERALISATION.md) and [causal failure diagnosis](docs/FORCED_FAILURE_DIAGNOSIS.md), or read the four-page decaying-flow [technical writeup](docs/TECHNICAL_WRITEUP.pdf). The [final comparison](docs/FORCED_PHASE.md#evidence-and-replay) can be rescored from tracked data without training or Docker.
 > - [Download the exact submitted parameters](https://github.com/julian-8897/tesseract-hybrid-closure/releases/tag/submission-2026-08-31) (SHA-256 `8ed5b36f…`), then run one held-out seed (~1 min, no Docker):
 >
 >   ```sh
@@ -48,8 +47,23 @@ The animation shows locked test seed 20000 over the full 500-step rollout. The t
 ### Forced Kolmogorov turbulence (CNN, FNO and CNO closures)
 
 - **Architecture comparison:** three FNO variants failed registered joint gates (`experiments/2026-12-11-*`), while a three-level periodic CNO U-Net (`844,913` parameters) reduced small-scale (shells 22–32) NMSE by **43.4%** and 30-step MSE by **16.1%** against a matched CNN on unseen forced test seeds `31000–31007` over 1,500 steps (8/8 paired wins; [confirmation record](docs/results/forced-closure-cno-confirm-evaluation.json)).
-- **13-setting generalisation map:** across forcing amplitude (`0.5–2.0`), viscosity (`0.25–4×`) and forcing wavenumber (`k = 2, 4, 6, 8`) on eight paired validation seeds (416 finite trajectories), the frozen CNO won whole-field NMSE at all 13 settings (103/104 vs CNN) and small-scale NMSE (104/104), yet lost **0/104** large-scale (shells 0–12) comparisons. A `512²` spatial refinement check confirmed `256²` reference discrepancies (`6.6 × 10⁻⁷` nominal, `6.0 × 10⁻⁵` quarter viscosity) are 3–5 orders of magnitude below model errors.
-- **Causal diagnosis & zero-retraining fix:** shared-state tendency audits and spectral ablations proved the CNO's coarse U-Net levels inject `3.7×–23.5×` excess tendency power into shells `1–12` (where true DNS subgrid power is only `0.025%` of total) plus a `k = 0` mean-vorticity bias (`-0.19` to `-0.34`) that integrates into `+68%` enstrophy runaway by step 5,000. Projecting frozen CNO tendencies onto `k > 12` (`cno_hp12`, zero retraining) cuts 500-step large-scale NMSE by **2.9–3.8×** (24/24 wins vs bare, dynamic Smagorinsky and CNN across `nominal`, `a050`, `k8`), restores mean-vorticity conservation (`~10⁻⁶`) and eliminates the 5,000-step runaway **8/8** (`E/E_DNS = 1.010`, `W1: 2.43 → 0.38`).
+- **13-setting generalisation map:** across forcing amplitude (`0.5–2.0`), viscosity (`0.25–4×`) and forcing wavenumber (`k = 2, 4, 6, 8`) on eight paired validation seeds (416 finite trajectories), the frozen CNO won whole-field NMSE at all 13 settings (103/104 vs CNN) and small-scale NMSE (104/104), yet won **0/104** large-scale (shells 0–12) comparisons. A `512²` spatial refinement check confirmed `256²` reference discrepancies (`6.6 × 10⁻⁷` nominal, `6.0 × 10⁻⁵` quarter viscosity) are 3–5 orders of magnitude below model errors.
+- **Failure diagnosis.** The CNO corrected large scales too aggressively. [Filtering its output](docs/FORCED_FAILURE_DIAGNOSIS.md) to retain only shells above 12 reduced large-scale error by a factor of 2.9–3.8 without retraining. This filtered model remained the benchmark for short forecasts.
+
+### What changed when we controlled phase?
+
+After [training on early and late flow states](docs/FORCED_MIXED.md), I [extended the rollout horizon](docs/FORCED_LONG_CNO.md) and [trained to epoch 10](docs/FORCED_CONTINUATION.md). Suppressing corrections on [two shells near the forcing scale](docs/FORCED_NOTCH56.md) worsened energy accuracy on seven of eight seeds. I then compared [three learned spectral corrections](docs/FORCED_ADAPTERS.md) on the frozen epoch 10 model.
+
+The Fourier residual reduced median spectrum error by 27.5% relative to epoch 10, but increased large-scale forecast error in all 24 validation comparisons. Fourier phase helps determine where vortices appear. Keeping the parent prediction’s phase on the large scales reduced forecast error in every comparison against the residual alone.
+
+| Model | Nominal 500-step forecast error ↓ | 5,000-step spectrum error ↓ |
+|---|---:|---:|
+| Filtered CNO | **0.01719** | 0.50916 |
+| Epoch 10 CNO | 0.02043 | 0.29246 |
+| Epoch 10 + Fourier residual | 0.02313 | **0.21217** |
+| Same residual with parent phase | 0.01927 | 0.26617 |
+
+The columns measure different quantities. The first is median large-scale normalised MSE over steps 251–500. The second is median log distance between enstrophy spectra over steps 4,501–5,000, shells 1–21. Eight validation seeds were reused across three forcing cases. The [phase experiment](docs/FORCED_PHASE.md) passed all long-run criteria but missed the nominal and half-amplitude forecast limits. These finite windows do not establish stationarity or recovery of an invariant measure.
 
 The submitted decaying-flow checkpoint was trained through the in-process transport for throughput. The served runs exercise the same component and VJP boundary under shorter demonstration objectives and are not used in model selection or test evaluation.
 
@@ -146,8 +160,8 @@ One-step shared-state tendency audits and spectral high-pass ablations ([`docs/F
 | CNO (unfiltered) | 0.1900 | 0.0540 | **0.8271** | 0.4757 | 1.266 | `2.89e+0` | 2.427 |
 | **CNO `hp12` (`k > 12`, frozen)** | **0.1837** | **0.0172** | 0.8677 | **0.1349** | **1.010** | `8.99e-7` | 0.383 |
 
-- **Why unfiltered CNO fails:** true subgrid tendency power in shells `1–12` is only `0.025%` of total (`nominal`), yet the multi-scale U-Net injects `3.7×–23.5×` excess power there (`363×` spike at `k = 4` on `nominal`; `161×` spike at `k = 8` on `k8` producing 68% phase error) plus a `k = 0` bias (`-0.19` to `-0.34`). On late stationary DNS states (`4501–4991`), temporal distribution shift drops high-shell tendency correlation from `0.92` to `0.24` and flips CNO's large-scale enstrophy rate from `-0.258` to `+0.577` (`44×` DNS).
-- **Zero-retraining high-pass projection (`cno_hp12`):** zeroing frozen CNO output for `k ≤ 12` beats bare, dynamic Smagorinsky and unfiltered CNN **24/24** on all five metrics across `nominal`, `a050` and `k8`, restores exact vorticity conservation and removes the 5,000-step enstrophy runaway **8/8** ([long-horizon fidelity figure](docs/figures/forced-long-fidelity.png)).
+- **Why unfiltered CNO fails:** true subgrid tendency power in shells `1–12` is only `0.025%` of total (`nominal`), yet the multi-scale U-Net injects `3.7×–23.5×` excess power there (`363×` spike at `k = 4` on `nominal`; `161×` spike at `k = 8` on `k8` producing 68% phase error) plus a `k = 0` bias (`-0.19` to `-0.34`). On late DNS states (`4501–4991`), temporal distribution shift drops high-shell tendency correlation from `0.92` to `0.24` and flips CNO's large-scale enstrophy rate from `-0.258` to `+0.577` (`44×` DNS).
+- **Zero-retraining high-pass projection (`cno_hp12`):** zeroing frozen CNO output for `k ≤ 12` beats bare, dynamic Smagorinsky and unfiltered CNN **24/24** on all five metrics across `nominal`, `a050` and `k8`, suppresses mean-vorticity drift and removes the 5,000-step enstrophy runaway **8/8** ([long-horizon fidelity figure](docs/figures/forced-long-fidelity.png)).
 
 Full methodology, `512²` refinement tables and limitations are in [`docs/FORCED_GENERALISATION.md`](docs/FORCED_GENERALISATION.md) and [`docs/FORCED_FAILURE_DIAGNOSIS.md`](docs/FORCED_FAILURE_DIAGNOSIS.md). All 24 remaining forced test seeds (`31008–31031`) stay untouched.
 
@@ -310,7 +324,7 @@ Do not rerun the test stage for model choice. The preserved source reports and c
 
 - All experiments cover two-dimensional periodic turbulence (freely decaying and Kolmogorov-forced). Transfer to three-dimensional or bounded flows is untested.
 - Each forced-flow architecture is represented by a single training seed; multi-seed ensemble variance and uncertainty quantification are not yet measured.
-- The original forced-flow checkpoints were trained on transient spin-up windows (`t = 0.5`) and lose one-step high-shell correlation (`0.92 → 0.24`) under temporal distribution shift to stationary turbulence (`t = 9–10`).
+- The original forced-flow checkpoints were trained on transient spin-up windows (`t = 0.5`) and lose one-step high-shell correlation (`0.92 → 0.24`) on later flow states (`t = 9–10`).
 - The [mixed-window study](docs/FORCED_MIXED.md) used validation seeds only. The unused forced test seeds (`31008–31031`) remain sealed.
 - Smagorinsky baselines use fixed formulations rather than tuned coefficients.
 

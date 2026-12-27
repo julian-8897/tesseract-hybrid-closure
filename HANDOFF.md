@@ -1,5 +1,5 @@
 # Last session · 2026-12-27
 
-[Frozen phase projection](docs/FORCED_PHASE.md) complete. Runs 20261227T065055Z-147c and 20261227T072837Z-13b5 at 3118b79 used 2,263.885 seconds. No jobs running or further runs approved. Keep test seeds sealed.
+Portfolio closeout on research/mixed-window-closure. The [README](README.md) links the [locked benchmark](docs/VERIFICATION.md#sealed-test-evaluation) and [final phase comparison](docs/FORCED_PHASE.md). No modelling work is pending. No jobs or new research runs. Keep the unused forced test seeds sealed.
 
-Both error components improved in every short comparison against CNO + FNO. The long criteria passed but nominal and half-amplitude large-scale NMSE still exceeded the limits against the frozen filtered CNO. Inspect amplitude errors by shell at half forcing before considering another intervention. Keep the original FNO available for its lower median spectrum distance.
+Use the 32-trajectory decaying-flow result for the CV. The forced-flow follow-up is validation evidence of a trade-off between forecast accuracy and spectral fidelity. It does not establish invariant-measure recovery or a speedup over DNS. The final experiment failed the joint rule. The CV sources and default branch were left unchanged.
