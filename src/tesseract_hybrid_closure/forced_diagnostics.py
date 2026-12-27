@@ -79,7 +79,14 @@ class Arm:
     notch56: bool = False
 
     def __post_init__(self) -> None:
-        if self.base not in {"no_closure", "dynamic", "cnn", "cno", *ADAPTERS}:
+        if self.base not in {
+            "no_closure",
+            "dynamic",
+            "cnn",
+            "cno",
+            "phase12",
+            *ADAPTERS,
+        }:
             raise ValueError(f"unsupported base arm: {self.base!r}")
         if type(self.notch56) is not bool or (
             self.notch56 and (self.base != "cno" or self.high_pass != 0)
@@ -436,11 +443,16 @@ def evaluate_seeds(
     progress: Path,
 ) -> list[dict]:
     params, closures = load_models(*checkpoints)
-    if any(arm.base in ADAPTERS for arm in arms.values()):
+    phase = any(arm.base == "phase12" for arm in arms.values())
+    if phase or any(arm.base in ADAPTERS for arm in arms.values()):
         if adapter_dir is None:
             raise ValueError("Adapter evaluation requires --adapter-dir")
         params, closures = load_adapters(
-            adapter_dir, params["cno"], closures["cno"], checkpoints[2]
+            adapter_dir,
+            params["cno"],
+            closures["cno"],
+            checkpoints[2],
+            phase_dt=solver.dt if phase else None,
         )
     stepper = ForcedVorticityStepper(solver, forcing)
     generate = cached_references(

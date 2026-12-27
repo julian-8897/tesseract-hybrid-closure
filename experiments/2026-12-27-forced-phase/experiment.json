@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "2026-12-27-forced-phase",
+  "title": "forced phase",
+  "status": "registered",
+  "created": "2026-12-27T06:49:25+00:00",
+  "question": "Can we retain the long-run performance of the frozen FNO residual while reducing large-scale phase error in short forecasts?",
+  "hypothesis": "Removing direct phase shifts from the FNO on shells 1\u201312 may recover short forecast fidelity. Nonlinear feedback may still cause phase drift.",
+  "protocol": "One frozen arm. At each step on the same post-solver state combine the magnitude of the epoch 10 CNO plus residual prediction with the phase of the epoch 10 CNO prediction in rounded shells 1\u201312. Keep the full prediction where the parent coefficient vanishes and outside the band. Use e958 and 2a03 weights, unchanged validation seeds 10016\u201310023, nominal, a050, k8 and long cases, two workers. Pair with archived FNO and parent, inspect existing phase and amplitude NMSE and apply unchanged joint gate. Validation informed hypothesis. No training or test.",
+  "decision_rule": "Same joint criteria. All finite, median final 500 steps of 5000 spectrum distance shells 1\u201321 at most 90% frozen hp12 and 6/8 paired wins, energy and enstrophy ratios each in [0.9,1.1]. Short median large NMSE at most 105% frozen hp12 in every case. Phase decomposition diagnostic only.",
+  "budget": "5400 aggregate seconds on Mac mini including failures and scoring. No test access, paid services, cluster or training.",
+  "linear": [],
+  "parent": "2026-12-26-forced-spectral-adapters",
+  "tags": [],
+  "verdict": null
+}

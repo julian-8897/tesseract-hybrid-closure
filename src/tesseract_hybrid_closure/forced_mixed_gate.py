@@ -385,7 +385,9 @@ def main() -> None:
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--notch56", action="store_true")
-    mode.add_argument("--adapter", choices=("static", "adaptive", "residual"))
+    mode.add_argument(
+        "--adapter", choices=("static", "adaptive", "residual", "phase12")
+    )
     parser.add_argument("--archive-candidate", type=Path)
     args = parser.parse_args()
     output = Path(os.environ["EXP_OUT"])

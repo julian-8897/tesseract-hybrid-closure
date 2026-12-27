@@ -44,7 +44,19 @@ def adaptive_offsets(p, omega):
     return w2.reshape(K, 16) @ hidden + b2
 
 
-def build_adapters(parent, cno):
+def phase_locked_residual(parent_hat, delta, dt):
+    """Return the residual tendency that keeps the parent next-state phase."""
+    amplitude = jnp.abs(parent_hat)
+    active = (SHELL >= 1) & (SHELL <= 12) & (amplitude > 0)
+    direction = parent_hat / jnp.where(active, amplitude, 1)
+    # Rationalise (|parent + dt * delta| - |parent|) / dt in float32.
+    change = 2 * jnp.real(jnp.conj(parent_hat) * delta) + dt * jnp.abs(delta) ** 2
+    denominator = amplitude + jnp.abs(parent_hat + dt * delta)
+    radial = change / jnp.where(active, denominator, 1)
+    return jnp.where(active, direction * radial, delta)
+
+
+def build_adapters(parent, cno, *, phase_dt=None):
     """Only adapter vectors are differentiable arguments alongside the state."""
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(CLOSURE_SEED)
@@ -68,8 +80,11 @@ def build_adapters(parent, cno):
     def bind(name):
         def apply(p, omega):
             base = jnp.fft.rfft2(cno(parent, omega))
-            if name == "residual":
+            if name in ("residual", "phase12"):
                 delta = jnp.fft.rfft2(fourier(p, omega))
+                if name == "phase12":
+                    parent_hat = jnp.fft.rfft2(omega) + phase_dt * base * (SHELL > 0)
+                    delta = phase_locked_residual(parent_hat, delta, phase_dt)
                 corrected = base + jnp.where(INDEX > 0, delta, 0)
             else:
                 offsets = p if name == "static" else adaptive_offsets(p, omega)
@@ -79,11 +94,15 @@ def build_adapters(parent, cno):
 
         return apply
 
-    return params, {name: bind(name) for name in ADAPTERS}
+    closures = {name: bind(name) for name in ADAPTERS}
+    if phase_dt is not None:
+        closures["phase12"] = bind("phase12")
+        params["phase12"] = params["residual"]
+    return params, closures
 
 
-def load_adapters(directory, parent, cno, hashes):
-    params, closures = build_adapters(parent, cno)
+def load_adapters(directory, parent, cno, hashes, *, phase_dt=None):
+    params, closures = build_adapters(parent, cno, phase_dt=phase_dt)
     for name in ADAPTERS:
         values, _ = load_frozen(directory / f"{name}.npz", hashes[name])
         if (
@@ -93,6 +112,8 @@ def load_adapters(directory, parent, cno, hashes):
         ):
             raise ValueError(f"Invalid adapter: {name}")
         params[name] = values
+    if phase_dt is not None:
+        params["phase12"] = params["residual"]
     return params, closures
 
 

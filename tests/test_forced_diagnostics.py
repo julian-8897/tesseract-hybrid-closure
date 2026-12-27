@@ -358,3 +358,29 @@ def test_frozen_adapters_start_at_hp0_and_preserve_corner_modes():
     np.testing.assert_allclose(
         selected, np.fft.ifft2(reference).real, rtol=1e-6, atol=1e-6
     )
+
+
+def test_phase_lock_uses_parent_state_direction_and_full_magnitude():
+    from tesseract_hybrid_closure.forced_adapters import phase_locked_residual
+
+    rng = np.random.default_rng(42)
+    parent, delta = np.fft.rfft2(rng.normal(size=(2, 1, 64, 64))).astype(np.complex64)
+    parent[0, 2, 4] = 0
+    parent[0, 0, 3] = 1
+    delta[0, 0, 3] = -1000
+    dt = 0.002
+    locked = np.asarray(
+        phase_locked_residual(jnp.asarray(parent), jnp.asarray(delta), dt)
+    )
+    freq = np.fft.fftfreq(64) * 64
+    shell = np.rint(np.hypot(freq[:, None], np.arange(33)))
+    active = (shell >= 1) & (shell <= 12) & (np.abs(parent) > 0)
+    full = parent.astype(np.complex128) + dt * delta.astype(np.complex128)
+    expected = np.abs(full[active]) * np.exp(
+        1j * np.angle(parent[active].astype(np.complex128))
+    )
+    assert locked.dtype == np.complex64 and np.isfinite(locked).all()
+    np.testing.assert_array_equal(locked[~active], delta[~active])
+    np.testing.assert_allclose(
+        (parent + dt * locked)[active], expected, rtol=1e-6, atol=1e-6
+    )
