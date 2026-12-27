@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "2026-12-27-forced-phase",
   "title": "forced phase",
-  "status": "registered",
+  "status": "complete",
   "created": "2026-12-27T06:49:25+00:00",
   "question": "Can we retain the long-run performance of the frozen FNO residual while reducing large-scale phase error in short forecasts?",
   "hypothesis": "Removing direct phase shifts from the FNO on shells 1\u201312 may recover short forecast fidelity. Nonlinear feedback may still cause phase drift.",
@@ -12,5 +12,9 @@
   "linear": [],
   "parent": "2026-12-26-forced-spectral-adapters",
   "tags": [],
-  "verdict": null
+  "verdict": {
+    "status": "complete",
+    "text": "All finite. Phase projection reduced amplitude and phase NMSE versus FNO on 24/24 case-seed pairs. Median long shell 1\u201321 distance 0.26617 vs FNO 0.21217 and frozen hp12 0.50916, 8/8 wins vs frozen, energy 0.97572, enstrophy 1.01042. All long criteria passed. Nominal and half amplitude short NMSE were 12.1% and 41.6% above frozen. Both failed the 5% limit, with higher amplitude error on every seed. Mode 8 passed. Joint rule failed.",
+    "date": "2026-12-27T07:29:34+00:00"
+  }
 }

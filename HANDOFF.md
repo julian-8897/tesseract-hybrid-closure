@@ -1,5 +1,5 @@
-# Last session · 2026-12-26
+# Last session · 2026-12-27
 
-[Three spectral adapters](docs/FORCED_ADAPTERS.md) complete. Experiment 2026-12-26-forced-spectral-adapters used 23,040.116 s including smoke, training 2a03, evaluation 9ccd and three replays of the joint rule. Checkpoints and Adam states remain in outputs/2026-12-26-forced-spectral-adapters/20261226T091459Z-2a03. No jobs running. Keep test seeds sealed.
+[Frozen phase projection](docs/FORCED_PHASE.md) complete. Runs 20261227T065055Z-147c and 20261227T072837Z-13b5 at 3118b79 used 2,263.885 seconds. No jobs running or further runs approved. Keep test seeds sealed.
 
-Only the FNO residual passed the long criteria. All three adapters worsened short forecasts on every paired comparison against epoch 10. The FNO nominal regression is phase-driven. Keep the frozen filtered CNO for short forecasts. Before more training, agree whether the target is statistical simulation or the existing joint objective. No further runs approved.
+Both error components improved in every short comparison against CNO + FNO. The long criteria passed but nominal and half-amplitude large-scale NMSE still exceeded the limits against the frozen filtered CNO. Inspect amplitude errors by shell at half forcing before considering another intervention. Keep the original FNO available for its lower median spectrum distance.
